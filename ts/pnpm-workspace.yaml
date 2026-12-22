@@ -1,7 +1,7 @@
 packages: []
 
 overrides:
-  vite: 8.3.5
+  vite: 8.3.7
 
 # Quarantine, in minutes: a version must have been on npm for a full day before
 # this repo resolves it. Declared here, not inherited from pnpm's default, so a
