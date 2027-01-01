@@ -28,7 +28,7 @@ _MAP_SOURCE = _ROOT / "docs" / "architecture" / "runtime.architecture.json"
 _MAX_TAGLINE = 120
 _MAX_BADGES = 3
 _OUTPUT_CAPTION = "Real output:"
-# Internal vocabulary and hype the owner banned from READMEs, plus the retired template.
+# Words a newcomer would not know, hype, and headings from the retired template.
 _BANNED = (
     "northstar",
     "seam",
