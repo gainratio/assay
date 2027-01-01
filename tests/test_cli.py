@@ -12,7 +12,7 @@ from assay import cli
 
 _ROOT = Path(__file__).resolve().parents[1]
 _VECTORS = _ROOT / "testdata" / "vectors" / "composition.json"
-_EXPECTED_HASH = "sha256:0266b1c59c97bacf85dc945685c55bb4386856b525249c7d5663a8edf020ba06"
+_EXPECTED_HASH = "sha256:e1288d6b2d51d07900028dbb64750ab069ba17c1a26146fa282e092caa3945b2"
 
 
 @pytest.fixture(scope="module")
@@ -80,9 +80,9 @@ def installed_full_cli(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return environment / "bin" / "assay"
 
 
-def _northstar_request() -> object:
+def _release_review_request() -> object:
     vectors = json.loads(_VECTORS.read_text(encoding="utf-8"))
-    vector = next(item for item in vectors if item["id"] == "northstar_uncapped_weighted")
+    vector = next(item for item in vectors if item["id"] == "release_review_weighted")
     return vector["request"]
 
 
@@ -158,12 +158,12 @@ def _over_budget_binary_request() -> dict[str, object]:
     }
 
 
-def test_should_compose_northstar_request_from_installed_cli(
+def test_should_compose_release_review_request_from_installed_cli(
     installed_cli: Path, tmp_path: Path
 ) -> None:
-    # Given the realistic seven-component Northstar request outside the repository
+    # Given the realistic seven-component release review request outside the repository
     request = tmp_path / "request.json"
-    request.write_text(json.dumps(_northstar_request()), encoding="utf-8")
+    request.write_text(json.dumps(_release_review_request()), encoding="utf-8")
 
     # When the installed command composes it
     completed = subprocess.run(
@@ -316,10 +316,10 @@ def test_should_measure_each_nonbinary_family_from_installed_full_cli(
 def test_should_replay_and_explain_serialized_score_result(
     installed_cli: Path, tmp_path: Path
 ) -> None:
-    # Given a real serialized Northstar result produced by the installed command
+    # Given a real serialized release review result produced by the installed command
     request = tmp_path / "request.json"
     result = tmp_path / "result.json"
-    request.write_text(json.dumps(_northstar_request()), encoding="utf-8")
+    request.write_text(json.dumps(_release_review_request()), encoding="utf-8")
     composed = subprocess.run(
         [str(installed_cli), "compose", "--request", str(request)],
         cwd=tmp_path,
@@ -343,7 +343,7 @@ def test_should_replay_and_explain_serialized_score_result(
     assert completed.stderr == ""
     assert completed.stdout == (
         "Assay score explanation\n"
-        "Method: weighted_mean@northstar.2026-08-12\n"
+        "Method: weighted_mean@release-review.v1\n"
         "Score: 0.92\n"
         "Interval: deterministic\n"
         "Components:\n"
@@ -413,7 +413,7 @@ def test_should_dispatch_compose_through_in_process_entrypoint(
 ) -> None:
     # Given a valid request passed through the installed console function
     request = tmp_path / "request.json"
-    request.write_text(json.dumps(_northstar_request()), encoding="utf-8")
+    request.write_text(json.dumps(_release_review_request()), encoding="utf-8")
     monkeypatch.setattr("sys.argv", ["assay", "compose", "--request", str(request)])
 
     # When the dependency-light entrypoint dispatches to Typer
@@ -450,7 +450,7 @@ def test_should_dispatch_explain_through_in_process_entrypoint(
     # Given a result created through the same public console function
     request = tmp_path / "request.json"
     result = tmp_path / "result.json"
-    request.write_text(json.dumps(_northstar_request()), encoding="utf-8")
+    request.write_text(json.dumps(_release_review_request()), encoding="utf-8")
     compose_args = ["assay", "compose", "--request", str(request), "--out", str(result)]
     monkeypatch.setattr("sys.argv", compose_args)
     assert cli.main() == 0

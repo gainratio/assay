@@ -1,4 +1,4 @@
-"""Run the realistic Northstar example through clean built artifacts."""
+"""Run the release review example through clean built artifacts."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _SCRIPT = _ROOT / "examples" / "run_composite.sh"
-_REQUEST = _ROOT / "examples" / "northstar_score.json"
+_REQUEST = _ROOT / "examples" / "release_review.json"
 _VECTORS = _ROOT / "testdata" / "vectors" / "composition.json"
 _PNPM_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md", _ROOT / "CLAUDE.md")
 _DEMO_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md")
@@ -54,8 +54,8 @@ _ARCHIVE_MEMBERS = (
     "package/dist/weightedMean.js",
     "package/package.json",
 )
-_EXPECTED = f"""Northstar weighted score: 0.92
-Method: weighted_mean @ northstar.2026-08-12
+_EXPECTED = f"""Release review score: 0.92
+Method: weighted_mean @ release-review.v1
 Interval: null — all inputs are deterministic
 
 security       19/20  -> 0.950000 {_MULTIPLY} 0.20 = 0.19
@@ -67,14 +67,14 @@ clarity        14/15  -> 0.933333 {_MULTIPLY} 0.15 = 0.14
 production       2/5  -> 0.400000 {_MULTIPLY} 0.05 = 0.02
 
 Total: 0.92
-inputs_hash: sha256:0266b1c59c97bacf85dc945685c55bb4386856b525249c7d5663a8edf020ba06
+inputs_hash: sha256:e1288d6b2d51d07900028dbb64750ab069ba17c1a26146fa282e092caa3945b2
 Parity: Python and TypeScript fields and values match
 """
 
 
-def _northstar_vector() -> dict[str, object]:
+def _release_review_vector() -> dict[str, object]:
     vectors: list[dict[str, object]] = json.loads(_VECTORS.read_text(encoding="utf-8"))
-    return next(vector for vector in vectors if vector["id"] == "northstar_uncapped_weighted")
+    return next(vector for vector in vectors if vector["id"] == "release_review_weighted")
 
 
 def _tree_state() -> str:
@@ -232,9 +232,9 @@ def example_runs(
     return _run_example(_ROOT), _run_example(unrelated)
 
 
-def test_should_copy_only_the_committed_northstar_request() -> None:
-    # Given the committed Northstar parity vector and public example request
-    vector = _northstar_vector()
+def test_should_copy_only_the_committed_release_review_request() -> None:
+    # Given the committed release review vector and public example request
+    vector = _release_review_vector()
     request = json.loads(_REQUEST.read_text(encoding="utf-8"))
     # When their request objects are compared directly
     # Then no vector metadata or oracle output leaked into the public input
@@ -261,7 +261,7 @@ def test_should_print_each_result_summary_line_once(
     output = example_runs[0].stdout
     # When its result footer is counted
     # Then one language-neutral score, total, hash, and parity verdict are shown
-    assert output.count("Northstar weighted score:") == 1
+    assert output.count("Release review score:") == 1
     assert output.count("Total:") == 1
     assert output.count("inputs_hash:") == 1
     assert output.count("Parity:") == 1

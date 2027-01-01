@@ -5,7 +5,8 @@ Python and TypeScript packages, scores the same example with both, and checks th
 agree. To just use the library, `pip install assay-engine` and follow the
 [README](README.md#try-it) instead.
 
-You need Python 3.13, `uv`, Node 22.13 or newer, and Corepack.
+You need [uv](https://docs.astral.sh/uv/) and Node 22.13 or newer. `uv` fetches Python 3.13 if you
+don't have it.
 
 ## First result
 
@@ -16,12 +17,12 @@ bash examples/run_composite.sh
 Expected first and last lines:
 
 ```text
-Northstar weighted score: 0.92
+Release review score: 0.92
 Parity: Python and TypeScript fields and values match
 ```
 
-The first line is the score of the example request, which has seven measurements. "Parity" means
-both packages gave the same result.
+The example turns seven review marks for a software release into one score. "Parity" means both
+packages gave the same result.
 
 The script builds the real Python wheel and npm tarball, installs them in a temporary folder
 outside the repository, compares both results with the expected answer stored in the
@@ -34,7 +35,7 @@ Install the local project with the `assay` command:
 
 ```bash
 uv sync --extra cli
-uv run assay compose --request examples/northstar_score.json
+uv run assay compose --request examples/release_review.json
 ```
 
 Add the optional calculators only when you need `assay measure`:
@@ -47,10 +48,12 @@ uv run assay --help
 The three commands are:
 
 - `assay compose --request REQUEST [--out RESULT]` checks a request and computes its score.
-- `assay measure --request REQUEST [--out REPORT]` runs one of the optional calculators:
-  classification, ranking, or agreement.
+- `assay measure --request REQUEST [--out REPORT]` runs one of the optional calculators. The
+  request names it: `"metric": "binary"` for yes-or-no classification, `"ranking"`, or
+  `"agreement"`.
 - `assay explain --result RESULT [--out TEXT]` reads a saved result, checks that its numbers
-  add up, and prints the arithmetic.
+  add up, and prints the arithmetic. Except for `additive`, it can't check the raw numbers,
+  because the result doesn't keep your ranges.
 
 Without `--out`, the result is printed to the terminal. With `--out`, the file appears only
 once it is complete. Inputs must be ordinary files of at most 1 MiB, and the input and output
@@ -105,7 +108,8 @@ console.log(compose(request).score);
 
 ## Run all the checks
 
-Run the Python checks and the TypeScript checks separately:
+First [set up the tools](docs/GETTING_STARTED.md#2-clone-and-install), because the Python tests also
+build the TypeScript package. Then run both checks from the repository root, not from `ts/`:
 
 ```bash
 uv run poe gate

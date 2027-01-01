@@ -29,7 +29,7 @@ def _scale(
 def _request(*components: Component) -> WeightedMeanRequest:
     return WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=components,
         clamp=ClampPolicy.REJECT,
     )
@@ -161,17 +161,17 @@ def test_should_emit_method_schema_determinism_and_pinned_inputs_hash() -> None:
     # Then identity and the independently pinned request digest are exact
     assert result.schema_version == "assay.result/v1"
     assert result.method.id == "weighted_mean"
-    assert result.method.version == "northstar-v2"
+    assert result.method.version == "review-v2"
     assert result.interval is None
     assert result.selected_component_id is None
     assert inputs_preimage(request) == (
-        '["assay.request/v1","weighted_mean","northstar-v2","reject",'
+        '["assay.request/v1","weighted_mean","review-v2","reject",'
         '[["reliability","Reliability","f64:402a000000000000",'
         '["f64:0000000000000000","f64:402e000000000000","higher_is_better"],'
         'null,"f64:402e000000000000"]]]'
     )
     assert result.inputs_hash == (
-        "sha256:760833068215d7e1e4c48823466019fe9a9e0a6fef324d01021546aa64f87bb1"
+        "sha256:5a287ea90164c503ad8b673affebf56c9c573d9467a7dc6c90891bc4999153a2"
     )
 
 
@@ -242,11 +242,11 @@ def test_should_hash_every_weighted_request_field_class() -> None:
     variants = (
         MinimumRequest(
             method="minimum",
-            method_version="northstar-v2",
+            method_version="review-v2",
             components=(component,),
             clamp=ClampPolicy.REJECT,
         ),
-        baseline.model_copy(update={"method_version": "northstar-v3"}),
+        baseline.model_copy(update={"method_version": "review-v3"}),
         baseline.model_copy(update={"clamp": ClampPolicy.CLAMP}),
         *(baseline.model_copy(update={"components": (item,)}) for item in component_variants),
         baseline.model_copy(

@@ -1,6 +1,6 @@
 {
   "method": "weighted_mean",
-  "method_version": "northstar.2026-08-12",
+  "method_version": "release-review.v1",
   "components": [
     {
       "id": "security",
@@ -76,7 +76,7 @@
     },
     {
       "id": "production",
-      "label": "Production truth",
+      "label": "Production",
       "value": 2.0,
       "scale": {
         "minimum": 0.0,

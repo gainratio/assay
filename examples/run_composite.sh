@@ -24,7 +24,7 @@ ARTIFACTS="$TMP/artifacts"
 PY_ENV="$TMP/python"
 TS_COPY="$TMP/typescript"
 NODE_APP="$TMP/node-app"
-REQUEST="$SCRIPT_DIR/northstar_score.json"
+REQUEST="$SCRIPT_DIR/release_review.json"
 ORACLE="$ROOT/testdata/vectors/composition.json"
 PY_RESULT="$TMP/python-result.json"
 TS_RESULT="$TMP/typescript-result.json"
@@ -147,9 +147,9 @@ def compare(expected: object, actual: object, path: str = "$") -> None:
         assert actual == expected, f"{path}: value differs"
 
 
-def northstar(vectors: object) -> dict[str, object]:
+def release_review(vectors: object) -> dict[str, object]:
     assert isinstance(vectors, list)
-    return next(item for item in vectors if item["id"] == "northstar_uncapped_weighted")
+    return next(item for item in vectors if item["id"] == "release_review_weighted")
 
 
 def number(value: object) -> str:
@@ -157,7 +157,7 @@ def number(value: object) -> str:
 
 
 request_path, oracle_path, python_path, typescript_path = sys.argv[1:]
-vector = northstar(load(oracle_path))
+vector = release_review(load(oracle_path))
 request = load(request_path)
 python_result = load(python_path)
 typescript_result = load(typescript_path)
@@ -169,7 +169,7 @@ assert isinstance(request, dict) and isinstance(python_result, dict)
 assert python_result["score"] == 0.92
 assert python_result["interval"] is None
 assert python_result["inputs_hash"] == (
-    "sha256:0266b1c59c97bacf85dc945685c55bb4386856b525249c7d5663a8edf020ba06"
+    "sha256:e1288d6b2d51d07900028dbb64750ab069ba17c1a26146fa282e092caa3945b2"
 )
 rows = python_result["components"]
 components = request["components"]
@@ -185,7 +185,7 @@ assert [row["id"] for row in rows] == [
 ]
 method = python_result["method"]
 assert isinstance(method, dict)
-print(f"Northstar weighted score: {python_result['score']:.2f}")
+print(f"Release review score: {python_result['score']:.2f}")
 print(f"Method: {method['id']} @ {method['version']}")
 print("Interval: null — all inputs are deterministic\n")
 for source, row in zip(components, rows, strict=True):

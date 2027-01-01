@@ -3,7 +3,7 @@
 > **In short:** Assay takes several measurements on different scales and combines them into one
 > score. It checks the request first and refuses anything malformed. Then it does the arithmetic
 > with the method you picked: a weighted average (`weighted_mean`), a sum (`additive`), or the
-> weakest measurement (`minimum`). You get back the score, what each measurement added to it, an
+> weakest measurement (`minimum`). You get back the score, how each measurement counted, an
 > uncertainty range if you gave one, and a fingerprint of the input (`inputs_hash`). There is one
 > package for Python and one for TypeScript. They are written separately and give the same
 > numbers for the same request.
@@ -35,7 +35,8 @@ flowchart LR
     class E orange
 ```
 
-The [interactive architecture map](architecture/index.html) is generated from
+There is also an [interactive architecture map](architecture/index.html). GitHub only shows its
+source, so open the file in your browser from a clone. It is generated from
 [`architecture/runtime.architecture.json`](architecture/runtime.architecture.json).
 
 ## Source to artifact map
@@ -148,8 +149,9 @@ boundary.
 - **Refuses rather than warns:** an invalid request returns no partial score, only a
   stable, value-free `assay.*` error code. A result that fails its replay checks is
   refused rather than printed.
-- **Not protected:** `inputs_hash` is a deterministic fingerprint, not authentication or
-  tamper evidence. Assay does not check that inputs are true, fresh, or fair, and it does
+- **Not protected:** `assay explain` can't check the raw numbers in a `weighted_mean` or
+  `minimum` result, because the result doesn't keep your ranges. `inputs_hash` is a
+  deterministic fingerprint, not authentication or tamper evidence. Assay does not check that inputs are true, fresh, or fair, and it does
   not protect results from anyone who can change them after scoring. Results contain raw
   input values.
 - **Verify a release:** both registries publish build provenance from this repository's
@@ -170,8 +172,8 @@ temporary environment, computes through both public package surfaces, checks eve
 typed field and binary64 value against the committed oracle, and prints one explanation:
 
 ```text
-Northstar weighted score: 0.92
-Method: weighted_mean @ northstar.2026-08-12
+Release review score: 0.92
+Method: weighted_mean @ release-review.v1
 Interval: null — all inputs are deterministic
 
 security       19/20  -> 0.950000 × 0.20 = 0.19
@@ -183,7 +185,7 @@ clarity        14/15  -> 0.933333 × 0.15 = 0.14
 production       2/5  -> 0.400000 × 0.05 = 0.02
 
 Total: 0.92
-inputs_hash: sha256:0266b1c59c97bacf85dc945685c55bb4386856b525249c7d5663a8edf020ba06
+inputs_hash: sha256:e1288d6b2d51d07900028dbb64750ab069ba17c1a26146fa282e092caa3945b2
 Parity: Python and TypeScript fields and values match
 ```
 
@@ -303,7 +305,7 @@ optional-metric parity between Python and TypeScript is not planned or claimed. 
 - **Use it:** [README](../README.md), [quickstart](../QUICKSTART.md), and the
   [TypeScript package](../ts/README.md).
 - **Understand it:** [the exact math](METHODS.md), and the
-  [interactive architecture map](architecture/index.html).
+  [interactive architecture map](architecture/index.html) (open it in a browser from a clone).
 - **Run it in a real app:** [size limits, files, and releases](OPERATIONS.md).
 - **Work on it:** [getting started](GETTING_STARTED.md), [contributing](../CONTRIBUTING.md), and
   the [changelog](../CHANGELOG.md).

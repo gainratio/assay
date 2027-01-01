@@ -79,7 +79,7 @@ def _explained(identifier: str = "reliability") -> ExplainedComponent:
 
 def _result() -> ScoreResult:
     return ScoreResult(
-        method=Method(id="weighted_mean", version="northstar-v2"),
+        method=Method(id="weighted_mean", version="review-v2"),
         score=13 / 15,
         interval=None,
         clamp=ClampPolicy.REJECT,
@@ -97,7 +97,7 @@ def _public_models() -> tuple[BaseModel, ...]:
         _component(),
         _term(),
         _explained(),
-        Method(id="weighted_mean", version="northstar-v2"),
+        Method(id="weighted_mean", version="review-v2"),
         _weighted_request(),
         _additive_request(),
         _minimum_request(),
@@ -108,7 +108,7 @@ def _public_models() -> tuple[BaseModel, ...]:
 def _weighted_request() -> WeightedMeanRequest:
     return WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=(_component(),),
         clamp="reject",
     )
@@ -898,12 +898,12 @@ def test_should_require_nonempty_unique_weighted_components() -> None:
     # Given / When / Then
     with pytest.raises(ContractValidationError, match=r"assay\.empty_components"):
         WeightedMeanRequest(
-            method="weighted_mean", method_version="northstar-v2", components=(), clamp="reject"
+            method="weighted_mean", method_version="review-v2", components=(), clamp="reject"
         )
     with pytest.raises(ContractValidationError, match=r"assay\.duplicate_identifier"):
         WeightedMeanRequest(
             method="weighted_mean",
-            method_version="northstar-v2",
+            method_version="review-v2",
             components=(_component(), _component()),
             clamp="reject",
         )
@@ -914,7 +914,7 @@ def test_should_require_a_weight_for_every_weighted_component() -> None:
     with pytest.raises(ContractValidationError, match=r"assay\.missing_weight"):
         WeightedMeanRequest(
             method="weighted_mean",
-            method_version="northstar-v2",
+            method_version="review-v2",
             components=(_component(weight=None),),
             clamp="reject",
         )
@@ -928,13 +928,13 @@ def test_should_reject_out_of_range_components_without_clamping() -> None:
     with pytest.raises(ContractValidationError, match=r"assay\.out_of_range"):
         WeightedMeanRequest(
             method="weighted_mean",
-            method_version="northstar-v2",
+            method_version="review-v2",
             components=(component,),
             clamp="reject",
         )
     assert WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=(component,),
         clamp="clamp",
     )
@@ -944,7 +944,7 @@ def test_should_require_an_explicit_clamp_policy_for_every_request() -> None:
     # Given / When / Then
     with pytest.raises(ContractValidationError):
         WeightedMeanRequest(
-            method="weighted_mean", method_version="northstar-v2", components=(_component(),)
+            method="weighted_mean", method_version="review-v2", components=(_component(),)
         )
     with pytest.raises(ContractValidationError):
         AdditiveRequest(method="additive", method_version="edge-v1", terms=(_term(),))
@@ -958,13 +958,13 @@ def test_should_support_both_explicit_clamp_policies() -> None:
     # Given / When
     rejected = WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=(_component(),),
         clamp="reject",
     )
     clamped = WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=(_component(),),
         clamp="clamp",
     )
@@ -980,7 +980,7 @@ def test_should_canonicalize_a_forged_valid_clamp_member() -> None:
     # When it crosses a score-request boundary
     request = WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=(_component(),),
         clamp=forged,
     )
@@ -995,7 +995,7 @@ def test_should_reject_a_forged_unknown_clamp_member() -> None:
     with pytest.raises(ContractValidationError) as caught:
         WeightedMeanRequest(
             method="weighted_mean",
-            method_version="northstar-v2",
+            method_version="review-v2",
             components=(_component(),),
             clamp=forged,
         )
@@ -1097,7 +1097,7 @@ def test_should_preserve_declaration_order() -> None:
     # Given
     request = WeightedMeanRequest(
         method="weighted_mean",
-        method_version="northstar-v2",
+        method_version="review-v2",
         components=(_component("zeta"), _component("alpha")),
         clamp="reject",
     )
@@ -1133,7 +1133,7 @@ def test_should_round_trip_every_request_shape_through_json() -> None:
 def test_should_round_trip_a_result_with_explicit_deterministic_interval() -> None:
     # Given
     result = ScoreResult(
-        method=Method(id="weighted_mean", version="northstar-v2"),
+        method=Method(id="weighted_mean", version="review-v2"),
         score=13 / 15,
         interval=None,
         clamp=ClampPolicy.REJECT,
@@ -1167,7 +1167,7 @@ def test_should_reject_nonfinite_result_and_explanation_numbers(bad: float) -> N
         )
     with pytest.raises(ContractValidationError, match=r"assay\.invalid_number"):
         ScoreResult(
-            method=Method(id="weighted_mean", version="northstar-v2"),
+            method=Method(id="weighted_mean", version="review-v2"),
             score=bad,
             interval=None,
             clamp=ClampPolicy.REJECT,
@@ -1182,7 +1182,7 @@ def test_should_reject_malformed_result_input_hashes() -> None:
     # Given / When / Then
     with pytest.raises(ContractValidationError, match=r"assay\.invalid_inputs_hash"):
         ScoreResult(
-            method=Method(id="weighted_mean", version="northstar-v2"),
+            method=Method(id="weighted_mean", version="review-v2"),
             score=13 / 15,
             interval=None,
             clamp=ClampPolicy.REJECT,

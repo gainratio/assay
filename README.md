@@ -14,9 +14,9 @@ arithmetic mix all of that into one number. Then a customer asks why this laptop
 and nobody can say without reading the code.
 
 Assay does that arithmetic for you and shows its work. You tell it the worst and best value for
-each measurement, and how much each one matters. You get back the score and what each
-measurement added to it. The Python and TypeScript versions give the same numbers, so your
-server and your web page will agree.
+each measurement, and how much each one matters. You get back the score and how each
+measurement counted. The Python and TypeScript versions give the same numbers, so your server
+and your web page will agree.
 
 ## Try it
 
@@ -93,7 +93,7 @@ a spreadsheet. If you want the weights learned from data, use a machine-learning
   much each one matters.
 - It doesn't check that your numbers are true. It does refuse missing values and misspelled
   fields, and with `"reject"` it refuses numbers outside the range you gave.
-- The fingerprint can't prove who made a score, because anyone can compute one.
+- The fingerprint can't prove who made a score, or that nobody changed it. Anyone can compute one.
 - Results include your raw numbers, so treat a saved result as carefully as the data behind it.
 - It makes no network calls and stores nothing.
 - It is a pre-release, so the API may still change.
