@@ -1,12 +1,12 @@
 # Assay architecture
 
-> **TL;DR:** Assay combines multiple measurements on different scales into a single explained
-> score (`0` to `1`) in Python and TypeScript. A strict parser validates the formula and inputs
-> before any arithmetic runs, combines them using one of three deterministic methods
-> (`weighted_mean`, `additive`, or `minimum`) in declared order, and returns the composite score
-> with every component's contribution, propagated uncertainty intervals, and an order-preserving
-> `inputs_hash`—replaying to identical numbers across two independent production packages with one
-> shared semantic scoring contract. Repository support files do not become runtime packages.
+> **In short:** Assay takes several measurements on different scales and combines them into one
+> score. It checks the request first and refuses anything malformed. Then it does the arithmetic
+> with the method you picked: a weighted average (`weighted_mean`), a sum (`additive`), or the
+> weakest measurement (`minimum`). You get back the score, what each measurement added to it, an
+> uncertainty range if you gave one, and a fingerprint of the input (`inputs_hash`). There is one
+> package for Python and one for TypeScript. They are written separately and give the same
+> numbers for the same request.
 
 ## Overview
 

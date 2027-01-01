@@ -19,7 +19,7 @@ _SCRIPT = _ROOT / "examples" / "run_composite.sh"
 _REQUEST = _ROOT / "examples" / "northstar_score.json"
 _VECTORS = _ROOT / "testdata" / "vectors" / "composition.json"
 _PNPM_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md", _ROOT / "CLAUDE.md")
-_DEMO_DOCUMENTS = (_ROOT / "README.md", _ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md")
+_DEMO_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md")
 _MULTIPLY = "\N{MULTIPLICATION SIGN}"
 _ARCHIVE = "gainratio-assay-0.5.0-dev.6.tgz"
 _ARCHIVE_SHA256 = "eb1a072e75860ec2825d05ce5396d2fb41e7f928ffefc1b310fc02cfa7750846"
@@ -361,6 +361,6 @@ def test_should_run_each_displayed_demo_command_from_its_documented_location() -
     assert blocks == ("bash examples/run_composite.sh\n",) * len(_DEMO_DOCUMENTS)
     assert completed.returncode == 0, completed.stderr
     assert completed.stdout == _EXPECTED
-    claims = "\n".join(path.read_text(encoding="utf-8") for path in _DEMO_DOCUMENTS[1:])
+    claims = "\n".join(path.read_text(encoding="utf-8") for path in _DEMO_DOCUMENTS)
     assert "any current directory" not in claims
     assert "from any directory" not in claims

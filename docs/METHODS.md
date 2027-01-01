@@ -1,8 +1,8 @@
 # Assay methods and result contract
 
-> **TL;DR:** Assay offers exactly three declared-order methods. Every accepted number is
-> finite IEEE-754 binary64, every input row remains visible, and deterministic inputs
-> produce `interval: null`.
+This page gives the exact math for the three ways Assay can combine measurements
+(`weighted_mean`, `additive`, and `minimum`), and says what every field in a result means. If you
+give no uncertainty range for your inputs, the result's `interval` is `null`.
 
 ## Shared request rules
 

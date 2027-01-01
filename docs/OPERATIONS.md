@@ -1,7 +1,9 @@
 # Assay operational contract
 
-> **TL;DR:** Assay computes locally and keeps no hidden copy of inputs or results.
-> Callers own input limits, data sensitivity, output retention, and application policy.
+This page is for people running Assay in a real app: what it reads and writes, its size limits,
+what happens when something fails, and how releases are made. Assay runs on your machine and keeps
+no copy of your inputs or results. Deciding what data to put in, and how long to keep the results,
+is up to you.
 
 ## Runtime boundary
 

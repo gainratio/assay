@@ -1,10 +1,11 @@
 # Assay quickstart
 
-> **TL;DR:** From a clean checkout, one command builds both package artifacts,
-> computes the committed Northstar score, and proves Python/TypeScript semantic parity.
+This page is for running Assay from a clone of the repository. One command builds the
+Python and TypeScript packages, scores the same example with both, and checks that they
+agree. To just use the library, `pip install assay-engine` and follow the
+[README](README.md#try-it) instead.
 
-Requires Python 3.13, `uv`, Node 22.13 or newer, and Corepack. Neither package is
-required from a registry; all commands below build from the current checkout.
+You need Python 3.13, `uv`, Node 22.13 or newer, and Corepack.
 
 ## First result
 
@@ -19,22 +20,24 @@ Northstar weighted score: 0.92
 Parity: Python and TypeScript fields and values match
 ```
 
-The displayed relative command runs from the checkout root. The script itself resolves
-the repository from its own path, so an absolute path such as
-`bash /path/to/assay/examples/run_composite.sh` also works elsewhere. It builds the real
-wheel and npm tarball, installs them outside the checkout, compares both typed results
-with the committed oracle, and removes its temporary files on success or failure.
+"Northstar" is the name of the example request, `examples/northstar_score.json`. "Parity"
+means both packages gave the same result.
+
+The script builds the real Python wheel and npm tarball, installs them in a temporary folder
+outside the repository, compares both results with the expected answer stored in the
+repository, and cleans up after itself. You can also run it from another folder with its full
+path, such as `bash /path/to/assay/examples/run_composite.sh`.
 
 ## Python checkout
 
-Install the local project with the command-line adapter:
+Install the local project with the `assay` command:
 
 ```bash
 uv sync --extra cli
 uv run assay compose --request examples/northstar_score.json
 ```
 
-Add the scientific calculators only when you need `assay measure`:
+Add the optional calculators only when you need `assay measure`:
 
 ```bash
 uv sync --extra cli --extra metrics
@@ -43,21 +46,19 @@ uv run assay --help
 
 The three commands are:
 
-- `assay compose --request REQUEST [--out RESULT]` validates and combines a weighted
-  mean, additive, or minimum request.
-- `assay measure --request REQUEST [--out REPORT]` runs one typed optional binary,
-  ranking, or agreement report.
-- `assay explain --result RESULT [--out TEXT]` validates a serialized composition
-  result, replays its invariants, and renders the arithmetic.
+- `assay compose --request REQUEST [--out RESULT]` checks a request and computes its score.
+- `assay measure --request REQUEST [--out REPORT]` runs one of the optional calculators:
+  classification, ranking, or agreement.
+- `assay explain --result RESULT [--out TEXT]` reads a saved result, checks that its numbers
+  add up, and prints the arithmetic.
 
-When `--out` is absent, JSON or text goes to standard output. A requested output is
-installed atomically. Inputs must be bounded regular files and cannot alias their
-outputs.
+Without `--out`, the result is printed to the terminal. With `--out`, the file appears only
+once it is complete. Inputs must be ordinary files of at most 1 MiB, and the input and output
+can't be the same file. See [the file rules](docs/OPERATIONS.md#command-line-files).
 
 ## TypeScript checkout
 
-Install the pinned development toolchain, run its complete gate, then build the local
-tarball:
+Install the exact tool versions, run the full TypeScript check, then build the package:
 
 ```bash
 cd ts
@@ -102,9 +103,9 @@ const request = parseRequest({
 console.log(compose(request).score);
 ```
 
-## Repository gates
+## Run all the checks
 
-Run the complete Python and TypeScript gates independently:
+Run the Python checks and the TypeScript checks separately:
 
 ```bash
 uv run poe gate
@@ -112,19 +113,68 @@ npx --yes --package=node@22.13.0 --package=corepack@0.34.0 \
   -c 'cd ts && corepack pnpm gate'
 ```
 
-The Python gate covers formatting, lint, strict types, Grade A complexity, branch
-coverage, and behavior. The TypeScript gate covers Biome, strict type checking, branch
-coverage, behavior, and its production build.
+The Python command checks formatting, lint, types, code complexity, test coverage, and the
+tests. The TypeScript command does the same for `ts/` and also builds the package.
 
 Read [Methods](docs/METHODS.md) for exact arithmetic and fields,
 [Architecture](docs/ARCHITECTURE.md) for package boundaries, and
 [Operations](docs/OPERATIONS.md) before handling sensitive inputs.
 
-## Registry identity
+## Install the published packages
 
-> **Status:** `assay-engine` 0.5.0.dev6 and `@gainratio/assay` 0.5.0-dev.6 are the authorized prerelease pair. Check both registries before installing.
+> **Status:** prerelease. The current versions are `assay-engine` 0.5.0.dev6 on PyPI and `@gainratio/assay` 0.5.0-dev.6 on npm. There is no stable release yet.
 
-After both registries list the exact versions, consumers can use
-`pip install assay-engine==0.5.0.dev6` for Python and
-`npm install @gainratio/assay@0.5.0-dev.6` for TypeScript. The checkout paths above do
-not depend on registry state.
+```bash
+pip install assay-engine==0.5.0.dev6
+npm install @gainratio/assay@0.5.0-dev.6
+```
+
+On PyPI the package is called `assay-engine`, but you import it as `assay`. Installing without a
+version number gets the same prereleases today, because no stable version exists. Once one does,
+npm prereleases move to the `@next` tag.
+
+There are two optional extras for Python:
+
+- `pip install "assay-engine[cli]"` adds the `assay` command. Without it, the command prints
+  `FAIL: assay.cli_extra_missing`.
+- `pip install "assay-engine[metrics]"` adds calculators for classification, ranking,
+  calibration, and agreement reports.
+
+## The same score in JavaScript
+
+You need Node 22.13 or newer.
+
+```bash
+npm install @gainratio/assay
+```
+
+Save this as `laptop.mjs` and run `node laptop.mjs`:
+
+```javascript
+import { compose, parseRequest } from "@gainratio/assay";
+
+const measure = (name, value, worst, best, importance) => ({
+  id: name, label: name, value, interval: null, weight: importance,
+  scale: { minimum: Math.min(worst, best), maximum: Math.max(worst, best),
+           direction: best > worst ? "higher_is_better" : "lower_is_better" },
+});
+const result = compose(parseRequest({
+  method: "weighted_mean", method_version: "laptop.v1", clamp: "reject",
+  components: [measure("battery_hours", 10, 0, 20, 2),
+               measure("price_usd", 900, 2400, 400, 2),
+               measure("weight_kg", 1.4, 3.0, 1.0, 1)],
+}));
+console.log(`score: ${result.score.toFixed(2)} out of 1`);
+console.log(result.inputs_hash);
+```
+
+It prints the same score and fingerprint as the Python example in the
+[README](README.md#try-it):
+
+```text
+score: 0.66 out of 1
+sha256:e73545373ecea6c81c9e21d70965e29c13a777378cc3e2ad1e917e399766f2c5
+```
+
+A larger example request is in
+[`examples/northstar_score.json`](examples/northstar_score.json).
