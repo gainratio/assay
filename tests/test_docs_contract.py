@@ -36,8 +36,8 @@ _STATUS = (
     "and `@gainratio/assay` 0.5.0-dev.6 on npm. There is no stable release yet."
 )
 _OPTIONAL = (
-    "Assay only computes scores. Sealing evidence about a result is a separate project, "
-    "Avow, and neither package imports or requires the other."
+    "Assay doesn't sign its results. To prove that a saved score hasn't changed since you "
+    "signed it, use our other project, Avow. Each works alone."
 )
 _TS_OPTIONAL = (
     "Assay computes scores; Avow seals evidence. They are separate products and neither "
@@ -144,15 +144,17 @@ def test_should_open_with_exact_product_identity_and_status() -> None:
     assert readme.startswith(f"# Assay\n\n{_TAGLINE}\n")
     assert readme.count("# Assay") == 1
     assert _STATUS in install
-    assert "This is a prerelease (0.5.0.dev6 on PyPI, 0.5.0-dev.6 on npm)" in readme
-    assert "`@gainratio/assay`" in readme
+    words = " ".join(readme.split())
+    assert "There is no final release yet, so this installs the pre-release 0.5.0.dev6." in words
+    assert "`npm install @gainratio/assay` gives you 0.5.0-dev.6." in words
+    assert "It is a pre-release, so the API may still change." in words
 
 
 def test_should_make_one_install_line_the_first_runnable_block() -> None:
     # Given every shell block in README order
     readme = _read(_README)
     blocks = _blocks(readme, "bash")
-    # When a cold reader reaches the first runnable material
+    # When a newcomer reaches the first runnable material
     # Then it is one install line, and the artifact-backed demo stays one line
     assert blocks[0] == "pip install assay-engine\n"
     assert "bash examples/run_composite.sh\n" in _blocks(_read(_QUICKSTART), "bash")

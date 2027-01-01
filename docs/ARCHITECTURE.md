@@ -187,8 +187,8 @@ inputs_hash: sha256:0266b1c59c97bacf85dc945685c55bb4386856b525249c7d5663a8edf020
 Parity: Python and TypeScript fields and values match
 ```
 
-This is uncapped arithmetic only. Northstar hard caps, evidence grades, release
-decisions, and other product policies remain outside Assay.
+This is only arithmetic. Limits on a score, pass marks, release decisions, and your other rules
+stay in your app, not in Assay.
 
 ### How the example score is calculated
 
@@ -297,3 +297,14 @@ calculator set, in the `v0.5.0-dev.6` prerelease.
 **Planned (not shipped):** a stable 0.5.0 release of both packages. Complete
 optional-metric parity between Python and TypeScript is not planned or claimed. See the
 [CHANGELOG](../CHANGELOG.md).
+
+## All the docs
+
+- **Use it:** [README](../README.md), [quickstart](../QUICKSTART.md), and the
+  [TypeScript package](../ts/README.md).
+- **Understand it:** [the exact math](METHODS.md), and the
+  [interactive architecture map](architecture/index.html).
+- **Run it in a real app:** [size limits, files, and releases](OPERATIONS.md).
+- **Work on it:** [getting started](GETTING_STARTED.md), [contributing](../CONTRIBUTING.md), and
+  the [changelog](../CHANGELOG.md).
+- **Security and license:** [report a problem](../SECURITY.md) and the [license](../LICENSE).

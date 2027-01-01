@@ -20,8 +20,8 @@ Northstar weighted score: 0.92
 Parity: Python and TypeScript fields and values match
 ```
 
-"Northstar" is the name of the example request, `examples/northstar_score.json`. "Parity"
-means both packages gave the same result.
+The first line is the score of the example request, which has seven measurements. "Parity" means
+both packages gave the same result.
 
 The script builds the real Python wheel and npm tarball, installs them in a temporary folder
 outside the repository, compares both results with the expected answer stored in the
@@ -154,7 +154,7 @@ Save this as `laptop.mjs` and run `node laptop.mjs`:
 import { compose, parseRequest } from "@gainratio/assay";
 
 const measure = (name, value, worst, best, importance) => ({
-  id: name, label: name, value, interval: null, weight: importance,
+  id: name, label: name, value, weight: importance,
   scale: { minimum: Math.min(worst, best), maximum: Math.max(worst, best),
            direction: best > worst ? "higher_is_better" : "lower_is_better" },
 });
@@ -176,5 +176,4 @@ score: 0.66 out of 1
 sha256:e73545373ecea6c81c9e21d70965e29c13a777378cc3e2ad1e917e399766f2c5
 ```
 
-A larger example request is in
-[`examples/northstar_score.json`](examples/northstar_score.json).
+For a request with seven measurements, look in the [examples folder](examples/).

@@ -13,8 +13,8 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _BOUNDARY = (
-    "Assay only computes scores. Sealing evidence about a result is a separate project, "
-    "Avow, and neither package imports or requires the other."
+    "Assay doesn't sign its results. To prove that a saved score hasn't changed since you "
+    "signed it, use our other project, Avow. Each works alone."
 )
 _LEGACY_PATHS = (
     "/avow/",
@@ -39,7 +39,7 @@ _ARTIFACT_SAFE_LINKS = (
     "https://github.com/gainratio/assay/blob/main/QUICKSTART.md",
     "https://github.com/gainratio/assay/blob/main/docs/ARCHITECTURE.md",
     "https://github.com/gainratio/assay/blob/main/docs/METHODS.md",
-    "https://github.com/gainratio/assay/blob/main/docs/OPERATIONS.md",
+    "https://github.com/gainratio/assay/blob/main/SECURITY.md",
 )
 _MIGRATION_BOUNDARY_FILES = frozenset(
     {
