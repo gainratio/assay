@@ -87,8 +87,8 @@ language-native JSON serialization.
 
 The TypeScript package also exposes small binary and ranking calculators. From the release
 after `0.5.0-dev.6` they throw if a score is missing, text, `NaN` or infinite, as Python
-does. Up to that release they count it as a miss. Python's optional metric surface is
-broader; complete optional-metric parity is not claimed. The method reference lists
+does. Until then they go on as if the model had answered. Python's optional metric surface
+is broader; complete optional-metric parity is not claimed. The method reference lists
 [what the two languages treat differently](https://github.com/gainratio/assay/blob/main/docs/METHODS.md#cross-language-parity).
 Application bands, thresholds, hard gates, and decisions remain outside this package.
 

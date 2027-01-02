@@ -4,65 +4,37 @@
 
 ### Fixed
 
-- **The TypeScript calculators no longer make up a number for a missing score.**
-  `binaryRates` and `confusionCounts` counted a missing, `NaN` or text score as if the
-  model had answered. With no score for one of two positives, recall came out as 0.5; with
-  `NaN` for every score it came out as 0, which looks like a model that finds nothing. They
-  now throw `InvalidScoreRequest`, as Python already did. They also refuse a threshold that
-  is not a number and more than 1,000,000 scores, and `ratesFromCounts` refuses a tally
-  with a missing count. The ranking calculators refuse the sizes Python refuses, and a
-  document id that is not text. `binaryJudgments` turned a missing id into a document called
-  "undefined", and recall came out too low. In Python, a missing or text value now raises
-  the same coded error; it used to raise a bare `TypeError`. 28 new shared cases hold both
-  languages to this.
-- **TypeScript errors no longer repeat your values.** A refused relevance gain put the
-  document id in the error: "relevance gain for 'patient-123' is not whole: 2.5". A refused
-  label and a refused `k` did the same, and an app that logs its errors kept them. The
-  error now names only the rule, as the operations page says. The codes are the same.
-- **Python's ranking calculators tell every document apart.** They handed your document
-  ids to trec_eval, which is C code. It cut an id at a NUL character, so `"a\0b"` and
-  `"a\0c"` counted as one document and a miss came out as a hit. An id holding half a
-  surrogate pair crashed the whole Python process. trec_eval now gets plain numbers
-  instead of your ids. TypeScript was already right, and no other answer changes. Two new
-  shared cases cover both.
-- **A weighted mean never goes above 1.** It adds up rounded shares, and with every
-  measurement at its best the total could come out as 1.0000000000000002, in both languages
-  and even with `clamp`. Weights 1, 6, 3 and 3 did it. A second request that took that
-  score as a 0–1 measurement was then refused. The score and both ends of its range now
-  stop at 1. No other score and no `inputs_hash` changes, so a perfect score can still come
-  out just below 1: six equal weights give 0.9999999999999999, as before. Results saved by
-  older versions still read, with the number they hold; `testdata/saved-results/` keeps
-  real ones. Older versions refuse a score that stopped at 1, so update the programs that
-  read results before the ones that save them.
-- **The old Python `composite` refuses a scale or weight it cannot calculate with.** It
-  counted a measurement as 0 when its scale was NaN, infinite or too wide for a float.
-  Three measurements at 0.8, one of them on such a scale, came out as 0.53. `compose`
-  always refused these. No other answer of `composite` changes.
-- **Python and TypeScript now refuse the same requests.** TypeScript scored `"intercept":
-  null` as if it were 0, and accepted a label made only of U+001C to U+001F or U+0085.
-  Python accepted a label made only of U+FEFF. Each language now refuses what the other
-  already did. TypeScript also read a saved result with `"schema": null`, which Python
-  refuses. `testdata/vectors/refusals.json` holds both languages to one list.
-- **A result without a range no longer reads as certain.** `assay explain` printed
-  "Interval: deterministic", and the docs said `interval: null` meant certain inputs. It can
-  also mean that your ranges made no difference: with `clamp`, a range of 120–180 on a
-  0–100 scale counts as 1 at both ends. `assay explain` now prints "Interval: none (there
-  were no ranges, or they made no difference)", and the docs and both field descriptions
-  say the same. Anything that looks for the old text must change. No score changes.
-- **TypeScript says when a field appears twice.** In the published `0.5.0-dev.6`,
-  `parseRequestJson` and `parseScoreResultJson` kept the last copy. A saved score could read
-  0.95 there and 0.05 in another program. They now throw `assay.duplicate_field`, the code
-  Python gives. `examples/run_composite.sh` read its request with `JSON.parse`, which hides
-  the repeat; it now uses `parseRequestJson`.
-- **The quickstart shows a complete `assay measure` request and what it prints.** It named
-  only the `metric` field, and a request without `metric_version` gets just
-  `assay.invalid_request`. The new `examples/spam_filter.json` is that request, and the page
-  lists the fields of the `ranking` and `agreement` calculators too.
-- **The docs no longer say that a result keeps every input.** It keeps every raw number and
-  every step from there to the score, but not your labels or scales. Save the request too if
-  you may need to work out the score again.
-- The npm package has changed code and a new file, `limits.js`, so its pinned archive SHA-256
-  moves to `1fa65795…22089548`.
+When you update, expect the TypeScript calculators to throw where they used to guess. Update
+the programs that read saved results before the ones that save them. Change anything that
+looks for the words "Interval: deterministic".
+
+- **The TypeScript calculators refuse a missing score instead of making up a number.** With no
+  score for one of two positives, recall came out as 0.5, and with `NaN` for every score as 0.
+  They now throw if a score is missing, if a score, cut-off or count is `null`, text, `NaN` or
+  infinite, if a document id isn't text, and above the sizes Python allows. Python refused these
+  already, some of them with a bare `TypeError`; now they all have an `assay.*` code.
+- **F1 ends in the same digit in both languages.** For one hit and eight misses TypeScript gave
+  0.19999999999999998. It now gives 0.2, as Python does.
+- **TypeScript errors no longer repeat your values.** A refused gain and its document id, a
+  refused label and a refused `k` were in the message, so an app that logs its errors kept them.
+  The codes are the same.
+- **Python's ranking calculators tell every document apart.** Ids that differ only after a NUL
+  character counted as one document, and an id with half a surrogate pair crashed the process.
+- **A weighted mean never goes above 1.** Rounding could make it 1.0000000000000002, and a second
+  request then refused it as a 0–1 measurement. Every other score and every `inputs_hash` stays
+  the same. Saved results still read, but older versions refuse a score that stopped at 1.
+- **Python and TypeScript refuse the same requests.** TypeScript scored `"intercept": null` as 0
+  and read a saved result with `"schema": null`. Each language accepted labels that the other
+  calls blank. Both now refuse all of these.
+- **TypeScript refuses a field that appears twice.** `parseRequestJson` and
+  `parseScoreResultJson` kept the last copy. They now throw `assay.duplicate_field`, like Python.
+- **The old Python `composite` refuses numbers it can't calculate with.** An infinite measurement,
+  or a scale that is `NaN` or infinite, counted as 0 or 1, and the result looked real.
+- **A result without a range no longer reads as certain.** `assay explain` now says that there
+  were no ranges, or that they made no difference.
+- The quickstart shows a complete `assay measure` request. The docs say what a result leaves out,
+  and where the two languages differ.
+- The npm archive's pinned SHA-256 moves to `f7787be1…9aa72f81`.
 
 ### Added
 
