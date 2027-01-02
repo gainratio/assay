@@ -167,6 +167,15 @@ def test_should_never_score_above_one_when_every_measurement_is_at_its_best() ->
     assert result.interval == Interval(low=0.9846153846153847, high=1.0)
 
 
+def test_should_keep_a_perfect_score_that_rounding_leaves_just_below_one() -> None:
+    # Given six perfect measurements with equal weights, the example in docs/METHODS.md
+    request = _at_its_best((1.0,) * 6, lowest_first=0.8)
+    # When they are combined
+    result = compose(request)
+    # Then the score is the sum as it rounds
+    assert result.score == 0.9999999999999999
+
+
 def test_should_give_no_range_when_both_ends_round_past_a_perfect_score() -> None:
     # Given fourteen perfect measurements whose range would run from 1.0000000000000002
     # to 1.0000000000000004

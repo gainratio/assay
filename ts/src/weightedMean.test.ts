@@ -198,6 +198,12 @@ describe("weightedMean", () => {
     expect(result.interval).toEqual({ low: 0.9846153846153847, high: 1 });
   });
 
+  it("keeps a perfect score that rounding leaves just below 1", () => {
+    const sixEqual = [1, 1, 1, 1, 1, 1];
+
+    expect(compose(atItsBest(sixEqual, 0.8)).score).toBe(0.9999999999999999);
+  });
+
   it("gives no range when both ends round past a perfect score", () => {
     const weights = [27, 28, 12, 17, 26, 38, 25, 6, 34, 17, 6, 42, 8, 20];
     const result = compose(atItsBest(weights, 0.9999999999999999));

@@ -56,10 +56,14 @@ score        = contribution[0] + contribution[1] + ...   # stops at 1
 
 Rounding can carry the sum of a perfect score just past 1, to `1.0000000000000002`. The
 score and both ends of the result interval stop at 1, so one score can be a 0–1
-measurement in another request. A result saved by `0.5.0-dev.6` or an earlier version can
-hold the larger number. It still reads, and keeps the number it was saved with. Those
-versions refuse a score that stopped at 1, with `assay.invalid_result`, so update the
-programs that read results before the ones that save them.
+measurement in another request. Rounding can also leave a perfect score just below 1, and
+that number is kept: six equal weights give `0.9999999999999999`. To see whether a score
+is perfect, compare it with a number slightly below 1, not with 1 itself.
+
+A result saved by `0.5.0-dev.6` or an earlier version can hold `1.0000000000000002`. It
+still reads, and keeps the number it was saved with. Those versions refuse a score that
+stopped at 1, with `assay.invalid_result`, so update the programs that read results before
+the ones that save them.
 
 Weighted-mean intervals propagate through the same monotone normalization and positive
 coefficient.

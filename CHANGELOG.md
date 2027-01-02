@@ -25,14 +25,15 @@
   surrogate pair crashed the whole Python process. trec_eval now gets plain numbers
   instead of your ids. TypeScript was already right, and no other answer changes. Two new
   shared cases cover both.
-- **A perfect score is 1, not 1.0000000000000002.** A weighted mean adds up rounded
-  shares, and with every measurement at its best the total could end just above 1, in both
-  languages and even with `clamp`. Weights 1, 6, 3 and 3 did it. A second request that took
-  that score as a 0–1 measurement was then refused. The score and both ends of its range
-  now stop at 1. No other score and no `inputs_hash` changes. Results saved by older
-  versions still read, with the number they hold; `testdata/saved-results/` keeps real ones.
-  Older versions refuse a score that stopped at 1, so update the programs that read results
-  before the ones that save them.
+- **A weighted mean never goes above 1.** It adds up rounded shares, and with every
+  measurement at its best the total could come out as 1.0000000000000002, in both languages
+  and even with `clamp`. Weights 1, 6, 3 and 3 did it. A second request that took that
+  score as a 0–1 measurement was then refused. The score and both ends of its range now
+  stop at 1. No other score and no `inputs_hash` changes, so a perfect score can still come
+  out just below 1: six equal weights give 0.9999999999999999, as before. Results saved by
+  older versions still read, with the number they hold; `testdata/saved-results/` keeps
+  real ones. Older versions refuse a score that stopped at 1, so update the programs that
+  read results before the ones that save them.
 - **Python and TypeScript now refuse the same requests.** TypeScript scored `"intercept":
   null` as if it were 0, and accepted a label made only of U+001C to U+001F or U+0085.
   Python accepted a label made only of U+FEFF. Each language now refuses what the other
