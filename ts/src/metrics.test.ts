@@ -221,6 +221,15 @@ describe("refusals", () => {
     expect(() => binaryRates([0, -1], [0.1, 0.6])).toThrow(InvalidScoreRequest);
   });
 
+  it("does not repeat the caller's label in the error", () => {
+    // Given a label of 37, which could be private
+    const call = () => binaryRates([1, 37], [0.1, 0.2]);
+    // When it is refused
+    // Then the error, which an app may log, names the rule and not the value
+    expect(call).toThrow(InvalidScoreRequest);
+    expect(call).not.toThrow(/37/);
+  });
+
   it("refuses a list of scores with a hole in it", () => {
     // Given a list where index 2 was never written
     const scores = [0.9, 0.8];

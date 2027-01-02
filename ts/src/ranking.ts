@@ -87,10 +87,10 @@ export function binaryJudgments(docIds: Iterable<string>): Judgments {
  */
 function requirePositiveK(k: number): void {
   if (!Number.isInteger(k)) {
-    throw new InvalidRankingRequest(`k must be a whole number, got ${k}`);
+    throw new InvalidRankingRequest("k must be a whole number");
   }
   if (k <= 0) {
-    throw new InvalidRankingRequest(`k must be positive, got ${k}`);
+    throw new InvalidRankingRequest("k must be positive");
   }
   if (k > MAX_RANKING_K) {
     throw new InvalidRankingRequest(`k must be at most ${MAX_RANKING_K}`);
@@ -124,18 +124,16 @@ function requireRanked(ranked: readonly string[]): void {
  * there is no reference semantics saying which way it should go.
  */
 function requireGraded(relevant: Judgments): void {
-  const judgments = Object.entries(relevant);
-  if (judgments.length > MAX_ITEMS) {
+  const gains = Object.values(relevant);
+  if (gains.length > MAX_ITEMS) {
     throw new InvalidRankingRequest(`more than ${MAX_ITEMS} judged documents`);
   }
-  for (const [doc, gain] of judgments) {
+  for (const gain of gains) {
     if (gain < 0) {
       throw new InvalidRankingRequest("relevance gains must be non-negative");
     }
     if (!Number.isInteger(gain)) {
-      throw new InvalidRankingRequest(
-        `relevance gain for '${doc}' is not whole: ${gain}`,
-      );
+      throw new InvalidRankingRequest("relevance gains must be whole numbers");
     }
     if (gain > MAX_RELEVANCE_GAIN) {
       throw new InvalidRankingRequest(

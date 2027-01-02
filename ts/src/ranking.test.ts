@@ -248,6 +248,19 @@ describe("refusals", () => {
     );
     expect(() => recallAtK(RELEVANT, RANKED, 0)).toThrow(InvalidRankingRequest);
   });
+
+  it.each([
+    ["document id", () => precisionAtK({ "patient-37": 2.5 }, ["d1"], 1)],
+    ["gain", () => precisionAtK({ d1: 37.5 }, ["d1"], 1)],
+    ["negative k", () => precisionAtK(RELEVANT, RANKED, -37)],
+    ["fractional k", () => precisionAtK(RELEVANT, RANKED, 37.5)],
+  ])("does not repeat the caller's %s in the error", (_what, call) => {
+    // Given a bad request with 37 in it, which could be private
+    // When it is refused
+    // Then the error, which an app may log, names the rule and not the value
+    expect(call).toThrow(InvalidRankingRequest);
+    expect(call).not.toThrow(/37/);
+  });
 });
 
 describe("binaryJudgments", () => {

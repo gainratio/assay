@@ -15,6 +15,10 @@
   "undefined", and recall came out too low. In Python, a missing or text value now raises
   the same coded error; it used to raise a bare `TypeError`. 28 new shared cases hold both
   languages to this.
+- **TypeScript errors no longer repeat your values.** A refused relevance gain put the
+  document id in the error: "relevance gain for 'patient-123' is not whole: 2.5". A refused
+  label and a refused `k` did the same, and an app that logs its errors kept them. The
+  error now names only the rule, as the operations page says. The codes are the same.
 - **Python's ranking calculators tell every document apart.** They handed your document
   ids to trec_eval, which is C code. It cut an id at a NUL character, so `"a\0b"` and
   `"a\0c"` counted as one document and a miss came out as a hit. An id holding half a

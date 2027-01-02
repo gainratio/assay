@@ -778,9 +778,7 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         runner=_VITEST,
         guard=("src/ranking.test.ts::refuses a fractional relevance gain rather than rounding it",),
         edit=_delete_throw(
-            "      throw new InvalidRankingRequest(\n"
-            "        `relevance gain for '${doc}' is not whole: ${gain}`,\n"
-            "      );"
+            '      throw new InvalidRankingRequest("relevance gains must be whole numbers");'
         ),
     ),
     Mutation(

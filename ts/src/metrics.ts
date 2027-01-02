@@ -81,9 +81,7 @@ const MIN_CLASSES = 2;
 function requireBinaryLabels(yTrue: readonly number[]): void {
   for (const label of yTrue) {
     if (label !== POSITIVE && label !== NEGATIVE) {
-      throw new InvalidScoreRequest(
-        `y_true holds ${label}; binary labels must be 0 or 1`,
-      );
+      throw new InvalidScoreRequest("every label must be 0 or 1");
     }
   }
 }
