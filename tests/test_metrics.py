@@ -4,9 +4,11 @@ import math
 from collections.abc import Callable
 from dataclasses import asdict, astuple
 from decimal import Decimal
+from functools import partial
 
 import pytest
 
+from assay.calibration import calibration_report
 from assay.errors import InvalidScoreRequest
 from assay.metrics import (
     ConfusionCounts,
@@ -23,6 +25,21 @@ _Y_TRUE = [1, 1, 1, 1, 1, 0, 0, 0, 0, 0]
 _Y_SCORE = [0.9, 0.8, 0.7, 0.4, 0.1, 0.6, 0.2, 0.2, 0.1, 0.1]
 
 _CALCULATORS = (binary_scores, confusion_counts, false_negative_rate, correctness)
+_LABEL_READERS = (*_CALCULATORS, partial(calibration_report, n_bins=2))
+
+
+class _PandasNA:
+    """Behaves like ``pandas.NA``, the missing value in a pandas column. Comparing it gives
+    NA again, and NA raises when it is asked for a yes or no."""
+
+    def __eq__(self, other: object) -> object:
+        return self
+
+    def __hash__(self) -> int:
+        return 2**61 - 1
+
+    def __bool__(self) -> bool:
+        raise TypeError
 
 
 def test_should_score_perfect_separation_as_one() -> None:
@@ -91,8 +108,8 @@ def test_should_refuse_a_score_that_is_not_a_number_in_every_calculator(
         calculator([1, 0, 1], [0.9, 0.1, score])
 
 
-@pytest.mark.parametrize("label", [None, "1", 2])
-@pytest.mark.parametrize("calculator", _CALCULATORS)
+@pytest.mark.parametrize("label", [None, "1", 2, _PandasNA()])
+@pytest.mark.parametrize("calculator", _LABEL_READERS)
 def test_should_refuse_a_label_that_is_not_zero_or_one_in_every_calculator(
     calculator: Callable[..., object], label: object
 ) -> None:

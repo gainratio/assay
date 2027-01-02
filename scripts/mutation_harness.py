@@ -475,9 +475,10 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         target=_METRICS,
         guard=("tests/test_metrics.py::test_should_refuse_a_label_outside_zero_and_one",),
         edit=_replace_once(
-            "    if not all(label in _BINARY_LABELS for label in y_true):\n"
+            "    if not all(is_finite(label) and label in _BINARY_LABELS for label in y_true):\n"
             "        raise InvalidScoreRequest",
-            "    if not all(label in _BINARY_LABELS for label in y_true):\n        pass",
+            "    if not all(is_finite(label) and label in _BINARY_LABELS for label in y_true):\n"
+            "        pass",
         ),
     ),
     Mutation(
@@ -574,6 +575,16 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "    _validate(y_true, y_score, n_bins)",
             "    pass",
         ),
+    ),
+    Mutation(
+        name="calibration-refuses-a-label-outside-zero-and-one",
+        claim="a right answer given as text is refused, never read as a number",
+        target=_CALIBRATION,
+        guard=(
+            "tests/test_calibration.py::"
+            "test_should_refuse_invalid_calibration_inputs_with_stable_code",
+        ),
+        edit=_replace_once("    _validate_labels(y_true)", "    pass"),
     ),
     Mutation(
         name="uncertainty-validates-before-scipy",

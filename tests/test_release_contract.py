@@ -779,7 +779,7 @@ def test_should_define_one_exact_mutation_set_across_both_runtimes() -> None:
     names = tuple(mutation.name for mutation in harness.MUTATIONS)
     runners = {mutation.runner for mutation in harness.MUTATIONS}
     # Then the set is non-vacuous, unique, scoring-only, and cross-runtime
-    assert len(names) == 147
+    assert len(names) == 148
     assert len(names) == len(set(names))
     assert runners == {"pytest", "vitest"}
     assert sum(mutation.runner == "vitest" for mutation in harness.MUTATIONS) == 46

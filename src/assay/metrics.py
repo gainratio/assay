@@ -127,7 +127,7 @@ def _require_binary_labels(y_true: Sequence[int]) -> None:
     every row whose label falls outside that pinning, so a stray 2 would vanish from the
     counts and the four cells would come back looking perfectly healthy, computed over
     fewer examples than the caller handed in."""
-    if not all(label in _BINARY_LABELS for label in y_true):
+    if not all(is_finite(label) and label in _BINARY_LABELS for label in y_true):
         raise InvalidScoreRequest
 
 
@@ -163,7 +163,6 @@ def confusion_counts(
     A rate hides which way a system fails. 200 misses and 2 false alarms produce the same
     accuracy as 2 misses and 200 false alarms, and only the counts tell them apart."""
     _validate(y_true, y_score)
-    _require_binary_labels(y_true)
     return _counts(y_true, _threshold(y_score, threshold))
 
 

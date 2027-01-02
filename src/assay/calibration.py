@@ -51,7 +51,7 @@ def _validate_bin_count(n_bins: int) -> None:
 
 
 def _validate_labels(y_true: Sequence[int]) -> None:
-    if not all(label in (0, 1) for label in y_true):
+    if not all(is_finite(label) and label in (0, 1) for label in y_true):
         raise InvalidScoreRequest
 
 
