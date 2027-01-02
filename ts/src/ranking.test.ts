@@ -222,6 +222,16 @@ describe("refusals", () => {
     expect(() => mrr(RELEVANT, [])).toThrow(InvalidRankingRequest);
   });
 
+  it("refuses a ranked list with a hole in it", () => {
+    // Given a list where the first position was never written
+    const ranked: string[] = [];
+    ranked[1] = "d1";
+    // When scored
+    // Then it refuses. `every` skips a hole, so a check written with it would report
+    // that the first hit came second.
+    expect(() => mrr(RELEVANT, ranked)).toThrow(InvalidRankingRequest);
+  });
+
   it("refuses a k that is not a positive whole number", () => {
     // Given k of 0, a negative k, and a fractional k
     // When scored
@@ -237,6 +247,19 @@ describe("refusals", () => {
       InvalidRankingRequest,
     );
     expect(() => recallAtK(RELEVANT, RANKED, 0)).toThrow(InvalidRankingRequest);
+  });
+
+  it.each([
+    ["document id", () => precisionAtK({ "patient-37": 2.5 }, ["d1"], 1)],
+    ["gain", () => precisionAtK({ d1: 37.5 }, ["d1"], 1)],
+    ["negative k", () => precisionAtK(RELEVANT, RANKED, -37)],
+    ["fractional k", () => precisionAtK(RELEVANT, RANKED, 37.5)],
+  ])("does not repeat the caller's %s in the error", (_what, call) => {
+    // Given a bad request with 37 in it, which could be private
+    // When it is refused
+    // Then the error, which an app may log, names the rule and not the value
+    expect(call).toThrow(InvalidRankingRequest);
+    expect(call).not.toThrow(/37/);
   });
 });
 

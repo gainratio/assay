@@ -11,6 +11,8 @@
  * writes use `defineProperty` so a `__proto__` key becomes data, not a setter.
  */
 
+import { ContractCode, ContractValidationError } from "./errors.js";
+
 const NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 const MAX_DEPTH = 128;
 
@@ -131,7 +133,9 @@ class StrictJsonParser {
       this.skipWhitespace();
       if (this.input[this.index] !== '"') this.fail();
       const key = this.string();
-      if (seen.has(key)) this.fail();
+      if (seen.has(key)) {
+        throw new ContractValidationError(ContractCode.DUPLICATE_FIELD);
+      }
       seen.add(key);
       this.skipWhitespace();
       if (this.input[this.index] !== ":") this.fail();

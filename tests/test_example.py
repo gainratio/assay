@@ -22,7 +22,7 @@ _PNPM_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md", _ROOT / 
 _DEMO_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md")
 _MULTIPLY = "\N{MULTIPLICATION SIGN}"
 _ARCHIVE = "gainratio-assay-0.5.0-dev.6.tgz"
-_ARCHIVE_SHA256 = "eb1a072e75860ec2825d05ce5396d2fb41e7f928ffefc1b310fc02cfa7750846"
+_ARCHIVE_SHA256 = "7557e822caf75a350878ed7eb0e8a19a9fd9128839731d2803dd141099023d63"
 _ARCHIVE_NORMALIZER = _ROOT / "ts" / "scripts" / "normalize-package-archive.mjs"
 _SHELL_BLOCK = re.compile(r"^```bash\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 _ARCHIVE_MEMBERS = (
@@ -38,6 +38,8 @@ _ARCHIVE_MEMBERS = (
     "package/dist/errors.js",
     "package/dist/index.d.ts",
     "package/dist/index.js",
+    "package/dist/limits.d.ts",
+    "package/dist/limits.js",
     "package/dist/metrics.d.ts",
     "package/dist/metrics.js",
     "package/dist/minimum.d.ts",
@@ -56,7 +58,7 @@ _ARCHIVE_MEMBERS = (
 )
 _EXPECTED = f"""Release review score: 0.92
 Method: weighted_mean @ release-review.v1
-Interval: null — all inputs are deterministic
+Interval: null — no input has a range
 
 security       19/20  -> 0.950000 {_MULTIPLY} 0.20 = 0.19
 privacy        15/15  -> 1.000000 {_MULTIPLY} 0.15 = 0.15

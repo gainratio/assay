@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Final, NoReturn
 
+from assay._numbers import is_finite
 from assay.contracts import (
     AdditiveRequest,
     AdditiveTerm,
@@ -50,7 +51,7 @@ def left_add(values: Iterable[float], initial: float = 0.0) -> float:
 
 
 def interval_or_none(low: float, high: float) -> Interval | None:
-    """Represent a collapsed propagated interval as deterministic output."""
+    """Give no interval when both ends came out the same."""
     ordered_low = finite_output(min(low, high))
     ordered_high = finite_output(max(low, high))
     return None if ordered_low == ordered_high else Interval(low=ordered_low, high=ordered_high)
@@ -179,18 +180,26 @@ def _require_legacy_count(subscores: Sequence[SubScore]) -> None:
         raise InvalidScoreRequest
 
 
-def _require_legacy_scales(subscores: Sequence[SubScore]) -> None:
-    if any(score.scale_max <= score.scale_min for score in subscores):
+def _require_positive(values: Iterable[float]) -> None:
+    """NaN fails every comparison, so this asks what must hold, not what must not."""
+    if not all(0 < value < math.inf for value in values):
         raise InvalidScoreRequest
+
+
+def _require_legacy_scales(subscores: Sequence[SubScore]) -> None:
+    _require_positive(score.scale_max - score.scale_min for score in subscores)
 
 
 def _require_legacy_weights(subscores: Sequence[SubScore]) -> None:
-    if any(score.weight <= 0 for score in subscores):
-        raise InvalidScoreRequest
+    weights = [score.weight for score in subscores]
+    _require_positive((*weights, sum(weights)))
 
 
-def _require_legacy_intervals(subscores: Sequence[SubScore]) -> None:
-    if any(not score.low <= score.value <= score.high for score in subscores):
+def _require_legacy_values(subscores: Sequence[SubScore]) -> None:
+    """A range may be open at one end. The value itself has to be a number."""
+    if not all(
+        is_finite(score.value) and score.low <= score.value <= score.high for score in subscores
+    ):
         raise InvalidScoreRequest
 
 
@@ -198,7 +207,7 @@ def _validate_legacy(subscores: Sequence[SubScore]) -> None:
     _require_legacy_count(subscores)
     _require_legacy_scales(subscores)
     _require_legacy_weights(subscores)
-    _require_legacy_intervals(subscores)
+    _require_legacy_values(subscores)
 
 
 def _legacy_normalize(value: float, score: SubScore) -> float:

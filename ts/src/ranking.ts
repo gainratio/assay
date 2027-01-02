@@ -37,6 +37,7 @@
  */
 
 import { EmptyRelevantSet, InvalidRankingRequest } from "./errors.js";
+import { MAX_ITEMS, MAX_RANKING_K, MAX_RELEVANCE_GAIN } from "./limits.js";
 
 /**
  * Document id -> graded gain. Gain > 0 means relevant; larger means more relevant.
@@ -45,6 +46,16 @@ import { EmptyRelevantSet, InvalidRankingRequest } from "./errors.js";
  * neither the hits nor the recall denominator.
  */
 export type Judgments = Readonly<Record<string, number>>;
+
+/**
+ * A document id is text. As a key, a missing id would read "undefined" and the number 1
+ * would read "1", and either could give a score where Python refuses.
+ */
+function requireDocumentId(docId: unknown): void {
+  if (typeof docId !== "string") {
+    throw new InvalidRankingRequest("every document id must be text");
+  }
+}
 
 /**
  * A relevant *set* as judgments: every listed document gets gain 1.
@@ -61,13 +72,14 @@ export type Judgments = Readonly<Record<string, number>>;
 export function binaryJudgments(docIds: Iterable<string>): Judgments {
   const judgments: Record<string, number> = Object.create(null);
   for (const docId of docIds) {
+    requireDocumentId(docId);
     judgments[docId] = 1;
   }
   return judgments;
 }
 
 /**
- * `k` must be a positive whole number.
+ * `k` must be a positive whole number, up to the shared limit.
  *
  * Python declares `k: int` and mypy `--strict` enforces that at the call site.
  * TypeScript's `number` cannot, so the same contract is checked at run time here —
@@ -75,10 +87,13 @@ export function binaryJudgments(docIds: Iterable<string>): Judgments {
  */
 function requirePositiveK(k: number): void {
   if (!Number.isInteger(k)) {
-    throw new InvalidRankingRequest(`k must be a whole number, got ${k}`);
+    throw new InvalidRankingRequest("k must be a whole number");
   }
   if (k <= 0) {
-    throw new InvalidRankingRequest(`k must be positive, got ${k}`);
+    throw new InvalidRankingRequest("k must be positive");
+  }
+  if (k > MAX_RANKING_K) {
+    throw new InvalidRankingRequest(`k must be at most ${MAX_RANKING_K}`);
   }
 }
 
@@ -88,6 +103,11 @@ function requireRanked(ranked: readonly string[]): void {
       "ranked list is empty; nothing was returned to score",
     );
   }
+  if (ranked.length > MAX_ITEMS) {
+    throw new InvalidRankingRequest(`more than ${MAX_ITEMS} ranked documents`);
+  }
+  // `for...of` and not `forEach`, which skips a hole in the list. A hole is a missing id.
+  for (const docId of ranked) requireDocumentId(docId);
   if (new Set(ranked).size !== ranked.length) {
     throw new InvalidRankingRequest(
       "ranked list holds the same document id twice",
@@ -104,13 +124,20 @@ function requireRanked(ranked: readonly string[]): void {
  * there is no reference semantics saying which way it should go.
  */
 function requireGraded(relevant: Judgments): void {
-  for (const [doc, gain] of Object.entries(relevant)) {
+  const gains = Object.values(relevant);
+  if (gains.length > MAX_ITEMS) {
+    throw new InvalidRankingRequest(`more than ${MAX_ITEMS} judged documents`);
+  }
+  for (const gain of gains) {
     if (gain < 0) {
       throw new InvalidRankingRequest("relevance gains must be non-negative");
     }
     if (!Number.isInteger(gain)) {
+      throw new InvalidRankingRequest("relevance gains must be whole numbers");
+    }
+    if (gain > MAX_RELEVANCE_GAIN) {
       throw new InvalidRankingRequest(
-        `relevance gain for '${doc}' is not whole: ${gain}`,
+        `relevance gains must be at most ${MAX_RELEVANCE_GAIN}`,
       );
     }
   }

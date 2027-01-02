@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import Final
+
 from assay.composite import finite_output, inputs_hash, interval_or_none, left_add
 from assay.contracts import (
     Component,
@@ -14,11 +17,18 @@ from assay.contracts import (
 )
 from assay.normalize import normalize
 
+_PERFECT_SCORE: Final = 1.0
+
 
 def _weight(component: Component) -> float:
     if component.weight is None:  # pragma: no cover - the request contract rejects this
         raise AssertionError("validated weighted component has no weight")
     return component.weight
+
+
+def _add_shares(shares: Iterable[float]) -> float:
+    """Add in declared order, and stop at 1: rounding alone can carry a perfect score past it."""
+    return min(_PERFECT_SCORE, left_add(shares))
 
 
 def _total_weight(request: WeightedMeanRequest) -> float:
@@ -73,7 +83,7 @@ def _weighted_bound(rows: tuple[ExplainedComponent, ...], *, high: bool) -> floa
         else (row.contribution_interval.low, row.contribution_interval.high)[index]
         for row in rows
     )
-    return left_add(bounds)
+    return _add_shares(bounds)
 
 
 def _result_interval(rows: tuple[ExplainedComponent, ...]) -> Interval | None:
@@ -99,7 +109,7 @@ def weighted_mean(request: WeightedMeanRequest) -> ScoreResult:
     rows = _rows(validated, total)
     return ScoreResult(
         method=Method(id=validated.method, version=validated.method_version),
-        score=left_add(row.contribution for row in rows),
+        score=_add_shares(row.contribution for row in rows),
         interval=_result_interval(rows),
         clamp=validated.clamp,
         intercept=None,

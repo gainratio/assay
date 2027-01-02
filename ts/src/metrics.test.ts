@@ -151,6 +151,30 @@ describe("ratesFromCounts", () => {
     ).toEqual(binaryRates(Y_TRUE, Y_SCORE));
   });
 
+  it("rounds F1 once, as scikit-learn does, for every small tally", () => {
+    // Given every tally of 1 to 12 hits with up to 12 false alarms and 12 misses
+    const upTo12 = Array.from({ length: 13 }, (_, count) => count);
+    const tallies = upTo12.slice(1).flatMap((hits) =>
+      upTo12.flatMap((alarms) =>
+        upTo12.map((misses) => ({
+          truePositives: hits,
+          falsePositives: alarms,
+          trueNegatives: 1,
+          falseNegatives: misses,
+        })),
+      ),
+    );
+    // When F1 is taken from each
+    // Then it is one division of whole numbers. Precision and recall are rounded
+    // already: built from those, 747 of these F1s end in a different digit than Python's
+    expect(tallies.map((tally) => ratesFromCounts(tally).f1)).toEqual(
+      tallies.map(
+        ({ truePositives: hits, falsePositives, falseNegatives }) =>
+          (2 * hits) / (2 * hits + falsePositives + falseNegatives),
+      ),
+    );
+  });
+
   it("reports zeroes rather than NaN for an all-zero tally", () => {
     // Given a tally with nothing in it at all
     // When the rates are derived
@@ -210,16 +234,69 @@ describe("refusals", () => {
     );
   });
 
+  it("refuses to count a single class or the labels true and false", () => {
+    // Given input that Python's `confusion_counts` does count
+    const answers = [true, false] as unknown as number[];
+    // When it is counted here
+    // Then it is refused. docs/METHODS.md names both differences
+    expect(() => confusionCounts([1, 1], [0.9, 0.1])).toThrow(
+      InvalidScoreRequest,
+    );
+    expect(() => confusionCounts(answers, [0.9, 0.1])).toThrow(
+      InvalidScoreRequest,
+    );
+  });
+
   it("refuses a label that is not 0 or 1", () => {
     // Given a multiclass target
     // When scored
-    // Then it refuses. Python has no check of its own here and lets scikit-learn
-    // refuse with an uncoded ValueError; there is no scikit-learn in a browser, so
-    // the same input is refused explicitly and the boundary stays identical.
+    // Then it refuses, as Python does before scikit-learn sees the labels
     expectCode(
       () => binaryRates([0, 1, 2], [0.1, 0.6, 0.9]),
       "assay.invalid_request",
     );
     expect(() => binaryRates([0, -1], [0.1, 0.6])).toThrow(InvalidScoreRequest);
   });
+
+  const textCutOff = { threshold: "37" as unknown as number };
+  it.each([
+    ["label", () => binaryRates([1, 37], [0.1, 0.2])],
+    ["cut-off", () => binaryRates([1, 0], [0.1, 0.2], textCutOff)],
+  ])("does not repeat the caller's %s in the error", (_what, call) => {
+    // Given a bad request with 37 in it, which could be private
+    // When it is refused
+    // Then the error, which an app may log, names the rule and not the value
+    expect(call).toThrow(InvalidScoreRequest);
+    expect(call).not.toThrow(/37/);
+  });
+
+  it("refuses a list of scores with a hole in it", () => {
+    // Given a list where index 2 was never written
+    const scores = [0.9, 0.8];
+    scores[3] = 0.1;
+    // When scored
+    // Then it refuses. `every` and `forEach` skip a hole, so a check written with
+    // either would let this missing score through.
+    expectCode(
+      () => binaryRates([1, 1, 0, 0], scores),
+      "assay.invalid_request",
+    );
+  });
+
+  it.each([undefined, null, Number.NaN, Number.POSITIVE_INFINITY, -1, "2"])(
+    "refuses a tally with a count of %s",
+    (missed) => {
+      // Given a caller's own tally in which the misses are not a count
+      const counts = {
+        truePositives: 5,
+        falsePositives: 1,
+        trueNegatives: 90,
+        falseNegatives: missed as number,
+      };
+      // When the rates are derived
+      // Then it refuses. `5 + null` is 5 in JavaScript, so misses that were never
+      // counted would come out as a recall of 1.
+      expectCode(() => ratesFromCounts(counts), "assay.invalid_request");
+    },
+  );
 });

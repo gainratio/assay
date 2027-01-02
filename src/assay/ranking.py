@@ -39,10 +39,12 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from itertools import chain
 from typing import TYPE_CHECKING, cast
 
 from pydantic import BaseModel, ConfigDict
 
+from assay._numbers import is_finite
 from assay._optional import call_dependency, dependency_failed, load_callable, load_object
 from assay.errors import EmptyRelevantSet, InvalidRankingRequest
 from assay.limits import MAX_ITEMS, MAX_RANKING_K, MAX_RELEVANCE_GAIN
@@ -112,19 +114,27 @@ class RankingReport(BaseModel):
     ndcg_interval: Estimate
 
 
+def _require_text(doc_ids: Iterable[object]) -> None:
+    if not all(isinstance(doc, str) for doc in doc_ids):
+        raise InvalidRankingRequest
+
+
 def binary_judgments(doc_ids: Iterable[str]) -> dict[str, float]:
     """A relevant *set* as judgments: every listed document gets gain 1.0."""
-    return dict.fromkeys(doc_ids, 1.0)
+    ids = tuple(doc_ids)
+    _require_text(ids)
+    return dict.fromkeys(ids, 1.0)
 
 
 def _require_positive_k(k: int) -> None:
-    if isinstance(k, bool) or not 0 < k <= MAX_RANKING_K:
+    if isinstance(k, bool) or not isinstance(k, int) or not 0 < k <= MAX_RANKING_K:
         raise InvalidRankingRequest
 
 
 def _require_ranked(ranked: Sequence[str]) -> None:
     if not ranked or len(ranked) > MAX_ITEMS:
         raise InvalidRankingRequest("ranked list is empty; nothing was returned to score")
+    _require_text(ranked)
     if len(set(ranked)) != len(ranked):
         raise InvalidRankingRequest("ranked list holds the same document id twice")
 
@@ -136,6 +146,7 @@ def _require_graded(relevant: Judgments) -> None:
     A fractional gain is refused rather than rounded. Rounding 0.5 down would move that
     document from relevant to irrelevant and quietly change the answer, and there is no
     reference semantics saying which way it should go."""
+    _require_text(relevant)
     for gain in relevant.values():
         _require_gain(gain)
 
@@ -143,7 +154,7 @@ def _require_graded(relevant: Judgments) -> None:
 def _require_gain(gain: float) -> None:
     if isinstance(gain, bool):
         raise InvalidRankingRequest
-    if not math.isfinite(gain):
+    if not is_finite(gain):
         raise InvalidRankingRequest
     if not 0 <= gain <= MAX_RELEVANCE_GAIN:
         raise InvalidRankingRequest
@@ -169,27 +180,36 @@ def _validate_at_k(relevant: Judgments, ranked: Sequence[str], k: int) -> None:
     _require_positive_k(k)
 
 
-def _qrels(relevant: Judgments) -> dict[str, dict[str, int]]:
+def _stand_ins(relevant: Judgments, ranked: Sequence[str]) -> dict[str, str]:
+    """A plain number for every document id, because trec_eval is C code.
+
+    It ends an id at a NUL character, so two different documents could count as one, and
+    half a surrogate pair crashes the process. It only has to tell documents apart."""
+    return {doc: str(number) for number, doc in enumerate(chain(relevant, ranked))}
+
+
+def _qrels(relevant: Judgments, ids: Mapping[str, str]) -> dict[str, dict[str, int]]:
     """Judgments as trec_eval qrels: one query, one integer grade per judged document.
 
     Documents the ranker never returned stay in here, which is the whole point — the
     qrels ARE the ideal ranking, so a miss is charged without assay arranging anything."""
-    return {_QUERY: {doc: int(gain) for doc, gain in relevant.items()}}
+    return {_QUERY: {ids[doc]: int(gain) for doc, gain in relevant.items()}}
 
 
-def _run(ranked: Sequence[str]) -> dict[str, dict[str, float]]:
+def _run(ranked: Sequence[str], ids: Mapping[str, str]) -> dict[str, dict[str, float]]:
     """The ranked list as a trec_eval run.
 
     trec_eval orders by score; assay's contract is an already-ordered list. Strictly
     descending scores reproduce the given order exactly, and no two are equal, so no
     tie-breaking rule can move a number."""
-    return {_QUERY: {doc: float(len(ranked) - i) for i, doc in enumerate(ranked)}}
+    return {_QUERY: {ids[doc]: float(len(ranked) - i) for i, doc in enumerate(ranked)}}
 
 
 def _score(relevant: Judgments, ranked: Sequence[str], measure: object) -> float:
     """One trec_eval evaluation of one query. Validation is the caller's job."""
     aggregate = load_callable("ir_measures", "calc_aggregate")
-    raw = call_dependency(aggregate, [measure], _qrels(relevant), _run(ranked))
+    ids = _stand_ins(relevant, ranked)
+    raw = call_dependency(aggregate, [measure], _qrels(relevant, ids), _run(ranked, ids))
     value = call_dependency(_aggregate_value, raw, measure)
     if dependency_failed(raw) or dependency_failed(value):
         raise InvalidRankingRequest

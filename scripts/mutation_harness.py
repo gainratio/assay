@@ -66,6 +66,8 @@ _METRICS = "src/assay/metrics.py"
 _CALIBRATION = "src/assay/calibration.py"
 _UNCERTAINTY = "src/assay/uncertainty.py"
 _OPTIONAL = "src/assay/_optional.py"
+_NUMBERS = "src/assay/_numbers.py"
+_LIMITS = "src/assay/limits.py"
 _SETTINGS = "src/assay/settings.py"
 _METRIC_VECTORS = "testdata/vectors/metrics.json"
 _COMPOSITION_VECTORS = "testdata/vectors/composition.json"
@@ -74,11 +76,14 @@ _PUBLISHED_VERIFIER = "scripts/verify_published_release.py"
 _REGISTRY_GUARD = "scripts/registry_release_guard.py"
 _TS_RANKING = "ts/src/ranking.ts"
 _TS_METRICS = "ts/src/metrics.ts"
+_TS_LIMITS = "ts/src/limits.ts"
 _TS_NORMALIZE = "ts/src/normalize.ts"
 _TS_ADDITIVE = "ts/src/additive.ts"
 _TS_MINIMUM = "ts/src/minimum.ts"
+_TS_WEIGHTED = "ts/src/weightedMean.ts"
 _TS_REQUEST_HASH = "ts/src/requestHash.ts"
 _TS_CONTRACTS = "ts/src/contracts.ts"
+_TS_STRICT_JSON = "ts/src/strictJson.ts"
 
 _NODE_VERSION = "v22.13.0"
 _PNPM_VERSION = "11.5.0"
@@ -163,10 +168,7 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "tests/test_ranking.py::test_should_score_clearly_below_one_when_the_ranking_is_exactly_reversed",
             "tests/test_ranking.py::test_should_report_the_reciprocal_of_the_first_hit_position",
         ),
-        edit=_replace_once(
-            "    return {_QUERY: {doc: float(len(ranked) - i) for i, doc in enumerate(ranked)}}",
-            "    return {_QUERY: dict.fromkeys(ranked, 1.0)}",
-        ),
+        edit=_replace_once("float(len(ranked) - i)", "1.0"),
     ),
     Mutation(
         name="ranking-k-reaches-trec-eval",
@@ -203,8 +205,20 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "tests/test_ranking.py::test_should_score_clearly_below_one_when_the_ranking_is_exactly_reversed",
         ),
         edit=_replace_once(
-            "    return {_QUERY: {doc: int(gain) for doc, gain in relevant.items()}}",
-            "    return {_QUERY: dict.fromkeys(relevant, 1)}",
+            "    return {_QUERY: {ids[doc]: int(gain) for doc, gain in relevant.items()}}",
+            "    return {_QUERY: {ids[doc]: 1 for doc in relevant}}",
+        ),
+    ),
+    Mutation(
+        name="ranking-hides-document-ids-from-trec-eval",
+        claim="trec_eval never reads a caller's id, so it cannot cut one short at a NUL",
+        target=_RANKING,
+        guard=(
+            "tests/test_metric_vectors.py::test_ranking_vector_replays_to_the_hand_computed_answer[document_ids_alike_up_to_a_nul]",
+        ),
+        edit=_replace_once(
+            "    return {doc: str(number) for number, doc in enumerate(chain(relevant, ranked))}",
+            "    return {doc: doc for doc in chain(relevant, ranked)}",
         ),
     ),
     Mutation(
@@ -272,10 +286,21 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "tests/test_ranking.py::test_should_refuse_nonfinite_relevance_gain_without_echoing_id",
         ),
         edit=_replace_once(
-            "    if not math.isfinite(gain):\n        raise InvalidRankingRequest\n"
+            "    if not is_finite(gain):\n        raise InvalidRankingRequest\n"
             "    if not 0 <= gain <= MAX_RELEVANCE_GAIN:\n        raise InvalidRankingRequest",
-            "    if not math.isfinite(gain):\n        pass\n"
+            "    if not is_finite(gain):\n        pass\n"
             "    if not 0 <= gain <= MAX_RELEVANCE_GAIN:\n        pass",
+        ),
+    ),
+    Mutation(
+        name="ranking-refuses-an-id-that-is-not-text",
+        claim="a document id that is not text is refused, never matched to one that is",
+        target=_RANKING,
+        guard=("tests/test_ranking.py::test_should_refuse_a_document_id_that_is_not_text",),
+        edit=_replace_once(
+            "    if not all(isinstance(doc, str) for doc in doc_ids):\n"
+            "        raise InvalidRankingRequest",
+            "    if not all(isinstance(doc, str) for doc in doc_ids):\n        pass",
         ),
     ),
     Mutation(
@@ -450,9 +475,51 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         target=_METRICS,
         guard=("tests/test_metrics.py::test_should_refuse_a_label_outside_zero_and_one",),
         edit=_replace_once(
-            "    if outside:\n        raise InvalidScoreRequest",
-            "    if outside:\n        pass",
+            "    if not all(is_finite(label) and label in _BINARY_LABELS for label in y_true):\n"
+            "        raise InvalidScoreRequest",
+            "    if not all(is_finite(label) and label in _BINARY_LABELS for label in y_true):\n"
+            "        pass",
         ),
+    ),
+    Mutation(
+        name="metrics-refuses-a-score-that-is-not-a-number",
+        claim="a NaN score is refused, never counted as a miss",
+        target=_METRICS,
+        # Not the shared vectors: they call binary_scores, where scikit-learn refuses NaN
+        # for the AUC by itself. The counts have no such backstop.
+        guard=(
+            "tests/test_metrics.py::"
+            "test_should_refuse_a_score_that_is_not_a_number_in_every_calculator",
+        ),
+        edit=_replace_once(
+            "    if not all(is_finite(score) for score in y_score):",
+            "    if False:",
+        ),
+    ),
+    Mutation(
+        name="calculators-refuse-a-missing-value-with-a-stable-code",
+        claim="a missing score or gain is refused with Assay's own code, not a bare TypeError",
+        target=_NUMBERS,
+        guard=(
+            "tests/test_metric_vectors.py::"
+            "test_classification_refusal_vector_is_refused[score_is_missing]",
+            "tests/test_metric_vectors.py::"
+            "test_ranking_refusal_vector_refuses_metrics_without_a_cut_off",
+        ),
+        edit=_replace_once(
+            "    except (TypeError, ValueError, OverflowError):",
+            "    except (ValueError, OverflowError):",
+        ),
+    ),
+    Mutation(
+        name="documented-item-limit-is-a-million",
+        claim="a million and one scored examples are refused, as the operations page says",
+        target=_LIMITS,
+        guard=(
+            "tests/test_metric_vectors.py::"
+            "test_classification_scores_exactly_the_limit_and_refuses_one_more",
+        ),
+        edit=_replace_once("MAX_ITEMS = 1_000_000", "MAX_ITEMS = 1_000_001"),
     ),
     Mutation(
         name="metrics-missing-extra-has-a-stable-code",
@@ -508,6 +575,16 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "    _validate(y_true, y_score, n_bins)",
             "    pass",
         ),
+    ),
+    Mutation(
+        name="calibration-refuses-a-label-outside-zero-and-one",
+        claim="a right answer given as text is refused, never read as a number",
+        target=_CALIBRATION,
+        guard=(
+            "tests/test_calibration.py::"
+            "test_should_refuse_invalid_calibration_inputs_with_stable_code",
+        ),
+        edit=_replace_once("    _validate_labels(y_true)", "    pass"),
     ),
     Mutation(
         name="uncertainty-validates-before-scipy",
@@ -712,9 +789,7 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         runner=_VITEST,
         guard=("src/ranking.test.ts::refuses a fractional relevance gain rather than rounding it",),
         edit=_delete_throw(
-            "      throw new InvalidRankingRequest(\n"
-            "        `relevance gain for '${doc}' is not whole: ${gain}`,\n"
-            "      );"
+            '      throw new InvalidRankingRequest("relevance gains must be whole numbers");'
         ),
     ),
     Mutation(
@@ -776,6 +851,148 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="ts-metrics-refuses-a-missing-score",
+        claim="a missing score is refused, never counted as a miss",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector score_is_missing: refuses",
+            "src/metricVectors.test.ts::vector every_score_is_not_a_number: refuses",
+        ),
+        edit=_delete_throw(
+            '      throw new InvalidScoreRequest("every score must be a finite number");'
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-sees-a-hole-in-the-scores",
+        claim="a position that was never written is a missing score, not one to skip",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metrics.test.ts::refuses a list of scores with a hole in it",),
+        edit=_replace_once(
+            "  for (const score of yScore) {",
+            "  for (const score of yScore.filter(() => true)) {",
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-refuses-a-threshold-that-is-not-a-number",
+        claim="a NaN cut-off is refused; it would otherwise call every example negative",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::vector threshold_is_not_a_number: refuses",),
+        edit=_delete_throw(
+            '    throw new InvalidScoreRequest("the threshold must be a finite number");'
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-error-does-not-repeat-the-threshold",
+        claim="an error names the rule, never a value the caller passed",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metrics.test.ts::does not repeat the caller's cut-off in the error",),
+        edit=_replace_once(
+            '"the threshold must be a finite number"',
+            "`the threshold must be a finite number, got ${threshold}`",
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-null-is-not-the-default-threshold",
+        claim="a caller who passes null as the cut-off is refused, not given the default",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::vector threshold_is_missing: refuses",),
+        edit=_replace_once(
+            "  const { threshold = DEFAULT_THRESHOLD } = options;",
+            "  const threshold = options.threshold ?? DEFAULT_THRESHOLD;",
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-f1-is-rounded-once",
+        claim="F1 ends in the same digit in both languages",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector f1_agrees_to_the_last_digit: every rate matches",
+        ),
+        edit=_replace_once(
+            "    f1: ratio(\n"
+            "      2 * truePositives,\n"
+            "      2 * truePositives + falsePositives + falseNegatives,\n"
+            "    ),",
+            "    f1: ratio(\n"
+            "      2 * ratio(truePositives, truePositives + falsePositives) *\n"
+            "        ratio(truePositives, truePositives + falseNegatives),\n"
+            "      ratio(truePositives, truePositives + falsePositives) +\n"
+            "        ratio(truePositives, truePositives + falseNegatives),\n"
+            "    ),",
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-refuses-a-tally-with-a-missing-count",
+        claim="misses nobody counted are refused, not added up as zero",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metrics.test.ts::refuses a tally with a count of null",),
+        edit=_delete_throw(
+            '      throw new InvalidScoreRequest("every count must be zero or more");'
+        ),
+    ),
+    Mutation(
+        name="ts-ranking-refuses-an-id-that-is-not-text",
+        claim="the number 1 never matches the judged document '1'",
+        target=_TS_RANKING,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector ranked_list_holds_a_number: "
+            "refuses the reciprocal rank",
+        ),
+        edit=_delete_throw(
+            '    throw new InvalidRankingRequest("every document id must be text");'
+        ),
+    ),
+    Mutation(
+        name="ts-judgments-refuse-a-missing-id",
+        claim="a right answer without an id is refused, not counted as a document nobody found",
+        target=_TS_RANKING,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector relevant_list_holds_a_missing_id: "
+            "refuses the reciprocal rank",
+        ),
+        edit=_replace_once("    requireDocumentId(docId);\n    judgments", "    judgments"),
+    ),
+    Mutation(
+        name="ts-item-limit-matches-python",
+        claim="TypeScript refuses a million and one examples, as Python does",
+        target=_TS_LIMITS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::scores exactly the limit and refuses one example more",),
+        edit=_replace_once(
+            "export const MAX_ITEMS = 1_000_000;", "export const MAX_ITEMS = 1_000_001;"
+        ),
+    ),
+    Mutation(
+        name="ts-relevance-gain-limit-matches-python",
+        claim="TypeScript refuses a relevance gain Python refuses as too high",
+        target=_TS_LIMITS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::refuses one unit of gain past the limit",),
+        edit=_replace_once(
+            "export const MAX_RELEVANCE_GAIN = 1_000_000;",
+            "export const MAX_RELEVANCE_GAIN = 1_000_001;",
+        ),
+    ),
+    Mutation(
+        name="ts-ranking-depth-limit-matches-python",
+        claim="TypeScript refuses a cut-off Python refuses as too deep",
+        target=_TS_LIMITS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::refuses one position past the limit",),
+        edit=_replace_once(
+            "export const MAX_RANKING_K = 1_000_000;", "export const MAX_RANKING_K = 1_000_001;"
+        ),
+    ),
+    Mutation(
         name="ts-metrics-default-threshold-is-half",
         claim="the documented default decision threshold of 0.5 is the shipped one",
         target=_TS_METRICS,
@@ -828,8 +1045,8 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
-        name="documented-metric-vector-count-is-23",
-        claim="the README's 7 ranking + 7 ranking-refusal + 5 classification + 4 "
+        name="documented-metric-vector-count-is-54",
+        claim="the documented 9 ranking + 21 ranking-refusal + 7 classification + 17 "
         "classification-refusal shared metric cases are all still shipped",
         target=_METRIC_VECTORS,
         guard=(
@@ -898,7 +1115,7 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
     ),
     Mutation(
         name="weighted-aggregate-interval-collapses-after-summation",
-        claim="equal aggregate binary64 bounds serialize as a deterministic null interval",
+        claim="equal aggregate binary64 bounds give no interval",
         target="src/assay/weighted_mean.py",
         guard=(
             "tests/test_weighted_mean.py::"
@@ -907,6 +1124,85 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         edit=_replace_once(
             "    return interval_or_none(low, high)",
             "    return Interval(low=low, high=high)",
+        ),
+    ),
+    Mutation(
+        name="label-of-byte-order-marks-is-blank",
+        claim="a label JavaScript reads as blank is refused in Python too",
+        target="src/assay/contracts.py",
+        guard=(
+            "tests/test_refusal_vectors.py::test_should_refuse_the_request_with_the_shared_code"
+            "[label_is_a_byte_order_mark]",
+        ),
+        edit=_replace_once(
+            "character.isspace() or character == _BYTE_ORDER_MARK", "character.isspace()"
+        ),
+    ),
+    Mutation(
+        name="weighted-score-stops-at-one",
+        claim="rounding never carries a perfect score or the top of its range past 1",
+        target="src/assay/weighted_mean.py",
+        guard=(
+            "tests/test_weighted_mean.py::"
+            "test_should_never_score_above_one_when_every_measurement_is_at_its_best",
+        ),
+        edit=_replace_once(
+            "    return min(_PERFECT_SCORE, left_add(shares))", "    return left_add(shares)"
+        ),
+    ),
+    Mutation(
+        name="old-composite-refuses-a-scale-that-is-not-finite",
+        claim="a measurement on a scale that is NaN or infinite is never counted as 0",
+        target="src/assay/composite.py",
+        guard=(
+            "tests/test_composite.py::test_should_refuse_a_number_that_cannot_be_calculated_with",
+        ),
+        edit=_replace_once(
+            "    if not all(0 < value < math.inf for value in values):",
+            "    if any(value <= 0 for value in values):",
+        ),
+    ),
+    Mutation(
+        name="old-composite-refuses-a-value-that-is-not-finite",
+        claim="a measurement of minus infinity is never counted as 0",
+        target="src/assay/composite.py",
+        guard=(
+            "tests/test_composite.py::test_should_refuse_a_number_that_cannot_be_calculated_with",
+        ),
+        edit=_replace_once(
+            "        is_finite(score.value) and score.low <= score.value",
+            "        score.low <= score.value",
+        ),
+    ),
+    Mutation(
+        name="saved-score-above-one-still-reads",
+        claim="a result an older version saved as 1.0000000000000002 is still accepted",
+        target="src/assay/contracts.py",
+        guard=(
+            "tests/test_saved_results.py::test_should_read_a_saved_result_without_changing_a_number"
+            "[pypi-0.5.0.dev6-score-above-one.json]",
+            "tests/test_saved_results.py::"
+            "test_should_explain_a_saved_result_with_the_score_it_holds",
+        ),
+        edit=_replace_once(
+            "_WEIGHTED_POLICIES: Final = (ClampPolicy.CLAMP, None)",
+            "_WEIGHTED_POLICIES: Final = (ClampPolicy.CLAMP,)",
+        ),
+    ),
+    Mutation(
+        name="saved-score-and-range-are-checked-together",
+        claim="a score from one version with a range from another is a changed result",
+        target="src/assay/contracts.py",
+        guard=(
+            "tests/test_saved_results.py::"
+            "test_should_refuse_a_score_and_range_that_no_version_writes",
+        ),
+        edit=_replace_once(
+            "    return result.score == score and _matches_interval(result.interval, bounds)",
+            "    return result.score == score and any(\n"
+            "        _matches_interval(result.interval, _final_bounds(_sum_interval(rows), each))\n"
+            "        for each in _WEIGHTED_POLICIES\n"
+            "    )",
         ),
     ),
     Mutation(
@@ -1553,7 +1849,7 @@ _TS_COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
     ),
     Mutation(
         name="ts-additive-interval-collapses-after-final-clamp",
-        claim="equal final endpoints serialize as a deterministic null interval",
+        claim="equal final endpoints give no interval",
         target=_TS_ADDITIVE,
         runner=_VITEST,
         guard=(
@@ -1562,6 +1858,70 @@ _TS_COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         edit=_replace_once(
             "  return result.low === result.high ? null : result;",
             "  return result;",
+        ),
+    ),
+    Mutation(
+        name="ts-additive-null-is-not-a-starting-value",
+        claim="a starting value of null is refused, never scored as 0",
+        target=_TS_CONTRACTS,
+        runner=_VITEST,
+        guard=("src/refusalVectors.test.ts::refuses starting_value_is_null",),
+        edit=_replace_once(
+            "  const { intercept = 0 } = shaped;", "  const intercept = shaped.intercept ?? 0;"
+        ),
+    ),
+    Mutation(
+        name="ts-label-of-python-spaces-is-blank",
+        claim="a label Python reads as blank is refused in TypeScript too",
+        target=_TS_CONTRACTS,
+        runner=_VITEST,
+        guard=(
+            "src/refusalVectors.test.ts::refuses label_is_a_unit_separator",
+            "src/refusalVectors.test.ts::refuses label_is_a_next_line_character",
+        ),
+        edit=_replace_once(
+            'const PYTHON_SPACES = "\\u001c\\u001d\\u001e\\u001f\\u0085";',
+            'const PYTHON_SPACES = "";',
+        ),
+    ),
+    Mutation(
+        name="ts-text-with-a-repeated-field-is-refused",
+        claim="a second copy of a field is refused by name, in a request and in a saved result",
+        target=_TS_STRICT_JSON,
+        runner=_VITEST,
+        guard=(
+            "src/refusalVectors.test.ts::refuses measurement_value_is_repeated",
+            "src/savedResults.test.ts::refuses a saved result with a second score put in front",
+        ),
+        edit=_delete_throw(
+            "        throw new ContractValidationError(ContractCode.DUPLICATE_FIELD);"
+        ),
+    ),
+    Mutation(
+        name="ts-weighted-score-stops-at-one",
+        claim="rounding never carries a perfect score or the top of its range past 1",
+        target=_TS_WEIGHTED,
+        runner=_VITEST,
+        guard=(
+            "src/weightedMean.test.ts::never scores above 1 when every measurement is at its best",
+            _TS_VECTOR_REPLAY_GUARD,
+        ),
+        edit=_replace_once(
+            "  return Math.min(PERFECT_SCORE, leftAdd(shares));", "  return leftAdd(shares);"
+        ),
+    ),
+    Mutation(
+        name="ts-saved-score-above-one-still-reads",
+        claim="a result an older version saved as 1.0000000000000002 is still accepted",
+        target=_TS_CONTRACTS,
+        runner=_VITEST,
+        guard=(
+            "src/savedResults.test.ts::reads npm-0.5.0-dev.6-score-above-one.json "
+            "without changing a number",
+        ),
+        edit=_replace_once(
+            'const WEIGHTED_POLICIES = ["clamp", null] as const;',
+            'const WEIGHTED_POLICIES = ["clamp"] as const;',
         ),
     ),
     Mutation(

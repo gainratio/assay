@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated
+from typing import Annotated, Final
 
 import typer
 from pydantic import ValidationError
@@ -14,6 +14,8 @@ from assay.compose import compose
 from assay.contracts import ExplainedComponent, Interval, ScoreResult, parse_request_json
 from assay.errors import CliInputInvalid
 from assay.measurement import measure, parse_measurement_json
+
+_NO_RANGE: Final = "none (there were no ranges, or they made no difference)"
 
 app = typer.Typer(add_completion=False, no_args_is_help=False, pretty_exceptions_enable=False)
 
@@ -51,7 +53,7 @@ def _number(value: float | None) -> str:
 
 def _interval(interval: Interval | None) -> str:
     if interval is None:
-        return "deterministic"
+        return _NO_RANGE
     return f"[{_number(interval.low)}, {_number(interval.high)}]"
 
 

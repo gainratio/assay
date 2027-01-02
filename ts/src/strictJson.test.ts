@@ -9,7 +9,9 @@ describe("parseStrictJson", () => {
   });
 
   it("rejects a duplicate member in one object", () => {
-    expect(() => parseStrictJson('{"a":1,"a":2}')).toThrow(SyntaxError);
+    expect(() => parseStrictJson('{"a":1,"a":2}')).toThrow(
+      "assay.duplicate_field",
+    );
   });
 
   it("allows the same key in sibling objects", () => {
@@ -31,7 +33,9 @@ describe("parseStrictJson", () => {
   });
 
   it("is wired into parseRequestJson", () => {
-    expect(() => parseRequestJson('{"method":{},"method":{}}')).toThrow();
+    expect(() => parseRequestJson('{"method":{},"method":{}}')).toThrow(
+      "assay.duplicate_field",
+    );
   });
 
   it("handles empty containers, whitespace, booleans, and rejects malformed grammar", () => {

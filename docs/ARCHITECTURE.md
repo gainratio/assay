@@ -13,10 +13,13 @@
 Your application declares the formula: a method, a version label for that formula, and
 each measurement with its native scale. The strict parser rejects anything unknown or
 malformed before any arithmetic runs. The chosen method then combines the measurements in
-the order you declared them, using ordinary 64-bit floating-point numbers. The result keeps
-every input, every intermediate value, each row's contribution, and an order-preserving
-fingerprint of the request, so the same request replays to the same numbers in Python and
-TypeScript.
+the order you declared them, using ordinary 64-bit floating-point numbers. The same request
+gives the same numbers in Python and TypeScript.
+
+The result keeps every raw number, every step from there to the score, and an
+order-preserving fingerprint of the request. It does not keep your labels or scales, and it
+shows an uncertainty range only by its effect on the score. To work out a score again later,
+save the request too.
 
 ```mermaid
 flowchart LR
@@ -150,7 +153,7 @@ boundary.
   stable, value-free `assay.*` error code. A result that fails its replay checks is
   refused rather than printed.
 - **Not protected:** `assay explain` can't check the raw numbers in a `weighted_mean` or
-  `minimum` result, because the result doesn't keep your ranges. `inputs_hash` is a
+  `minimum` result, because the result doesn't keep your scales. `inputs_hash` is a
   deterministic fingerprint, not authentication or tamper evidence. Assay does not check that inputs are true, fresh, or fair, and it does
   not protect results from anyone who can change them after scoring. Results contain raw
   input values.
@@ -174,7 +177,7 @@ typed field and binary64 value against the committed oracle, and prints one expl
 ```text
 Release review score: 0.92
 Method: weighted_mean @ release-review.v1
-Interval: null — all inputs are deterministic
+Interval: null — no input has a range
 
 security       19/20  -> 0.950000 × 0.20 = 0.19
 privacy        15/15  -> 1.000000 × 0.15 = 0.15
@@ -212,8 +215,8 @@ total:                                            0.92
 ### What the example proves
 
 For a validated request, the result exposes the selected method and version, preserves
-the scored inputs in declaration order, shows every transformation and contribution,
-and can be replayed under the same contract. The committed vectors prove the Python and
+the raw numbers in declaration order, and shows every transformation and contribution.
+`assay explain` checks that they add up. The committed vectors prove the Python and
 TypeScript composition surfaces agree semantically on all three methods and on the
 exact request fingerprint. The claims are backed by:
 

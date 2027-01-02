@@ -20,9 +20,10 @@ An application that obtains inputs remotely or sends results elsewhere owns that
 ## Data sensitivity and retention
 
 `ScoreResult.components` deliberately retains each raw value so another reader can
-replay the arithmetic. Labels, identifiers, raw measurements, intervals, and the
-derived request fingerprint may therefore be sensitive. Minimize inputs before calling
-Assay and do not place secrets or unnecessary personal data in a request.
+follow the arithmetic. A result also holds your identifiers, the effect of each
+uncertainty range, and the request's fingerprint. Labels and scales are only in the
+request. Any of these may be sensitive. Minimize inputs before calling Assay and do not
+place secrets or unnecessary personal data in a request.
 
 The libraries set no retention clock because they have no hidden store. The caller must
 choose retention, access, deletion, backup, and logging rules for requests and results.
@@ -72,6 +73,9 @@ composition:
 | relevance gain | 1,000,000 |
 | bootstrap seed | 2^63 - 1 |
 
+From the release after `0.5.0-dev.6`, the TypeScript calculators have the same limits on
+items, ranking depth, and relevance gain. Anything larger is refused in both languages.
+
 Defaults are 30 minimum samples, 9,999 bootstrap resamples, 0.95 confidence, 15
 calibration bins, seed 12,345, and ranking depth 10. Controls may be supplied in a typed
 measurement request. The legacy settings API additionally reads `ASSAY_*` environment
@@ -94,11 +98,17 @@ prerelease artifacts.
 
 ## Failure model
 
-- Boundary failures use stable `assay.*` codes and omit caller values.
+- Boundary failures use stable `assay.*` codes and omit caller values. Up to
+  `0.5.0-dev.6`, some messages in the npm package repeat one.
 - Invalid requests return no partial score.
+- A calculator refuses a score, cut-off, or relevance gain that is `null`, text, `NaN`, or
+  infinite. It never counts one as a miss. The npm package did, up to `0.5.0-dev.6`.
+- A request for `assay measure` has to hold every score. It can leave out the other three:
+  `threshold` is then 0.5, `k` is 10, and a judgment's `gain` is 1.
 - Missing optional dependencies return a specific extra-missing code.
 - Composition is deterministic for the same validated request and runtime arithmetic.
-- `interval: null` means the inputs were deterministic; it is not a confidence claim.
+- `interval: null` in a result means one of two things: there were no ranges, or they made
+  no difference. It does not mean the score is certain.
 - Application policy failures are outside the engine because policy remains with the
   application.
 

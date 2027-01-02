@@ -14,6 +14,7 @@ _EXPECTED_IDS = {
     "amlfilter_match_confidence",
     "almamesh_domain_strength_forward_tie",
     "almamesh_domain_strength_reverse_tie",
+    "perfect_score_stops_at_one",
 }
 _PII_SENTINEL = "PII-SENTINEL-ALICE"
 

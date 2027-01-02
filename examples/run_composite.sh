@@ -88,10 +88,10 @@ run_step node-package-install "$NODE22" "$NPM_JS" install --prefix "$NODE_APP" \
   --ignore-scripts --no-audit --no-fund "${TARBALLS[0]}"
 cat >"$NODE_APP/compose.mjs" <<'JAVASCRIPT'
 import { readFileSync, writeFileSync } from "node:fs";
-import { compose, parseRequest } from "@gainratio/assay";
+import { compose, parseRequestJson } from "@gainratio/assay";
 
 const [requestPath, resultPath] = process.argv.slice(2);
-const request = parseRequest(JSON.parse(readFileSync(requestPath, "utf8")));
+const request = parseRequestJson(readFileSync(requestPath, "utf8"));
 const result = compose(request);
 writeFileSync(resultPath, `${JSON.stringify(result)}\n`, "utf8");
 JAVASCRIPT
@@ -187,7 +187,7 @@ method = python_result["method"]
 assert isinstance(method, dict)
 print(f"Release review score: {python_result['score']:.2f}")
 print(f"Method: {method['id']} @ {method['version']}")
-print("Interval: null — all inputs are deterministic\n")
+print("Interval: null — no input has a range\n")
 for source, row in zip(components, rows, strict=True):
     ratio = f"{number(row['raw'])}/{number(source['scale']['maximum'])}"
     print(

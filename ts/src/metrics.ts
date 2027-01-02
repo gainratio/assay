@@ -28,6 +28,7 @@
  */
 
 import { InvalidScoreRequest } from "./errors.js";
+import { MAX_ITEMS } from "./limits.js";
 
 /**
  * The default decision threshold, matching Python's `binary_scores(threshold=0.5)`.
@@ -80,30 +81,55 @@ const MIN_CLASSES = 2;
 function requireBinaryLabels(yTrue: readonly number[]): void {
   for (const label of yTrue) {
     if (label !== POSITIVE && label !== NEGATIVE) {
-      throw new InvalidScoreRequest(
-        `y_true holds ${label}; binary labels must be 0 or 1`,
-      );
+      throw new InvalidScoreRequest("every label must be 0 or 1");
     }
   }
 }
 
-/**
- * Mirrors Python `assay.metrics._validate`, plus the 0/1 label check.
- *
- * Python does not check labels itself — it lets scikit-learn refuse a multiclass
- * target with a `ValueError`. There is no scikit-learn here to refuse on this
- * module's behalf, so the same input is refused explicitly. The accept/reject
- * boundary is therefore identical in both languages; only the class of the thrown
- * error differs, and the golden vector records that row as "refused in both"
- * rather than pinning a shared code it does not have.
- */
-function validate(yTrue: readonly number[], yScore: readonly number[]): void {
+function requireSize(
+  yTrue: readonly number[],
+  yScore: readonly number[],
+): void {
   if (yTrue.length !== yScore.length) {
     throw new InvalidScoreRequest("y_true and y_score length mismatch");
   }
   if (yTrue.length === 0) {
     throw new InvalidScoreRequest("inputs are empty");
   }
+  if (yTrue.length > MAX_ITEMS) {
+    throw new InvalidScoreRequest(`more than ${MAX_ITEMS} examples`);
+  }
+}
+
+/** A yes/no decision is a score too: `true` is 1 and `false` is 0, as in Python. */
+function isScore(value: unknown): boolean {
+  return typeof value === "boolean" || Number.isFinite(value);
+}
+
+/**
+ * Every score must be a number. `>=` accepts anything: a missing score would count as a
+ * "no", the text "0.9" as a "yes", and the rates built on them would look real.
+ *
+ * `for...of` and not `every`, which skips a hole in the list. A hole is a missing score.
+ */
+function requireScores(yScore: readonly number[]): void {
+  for (const score of yScore) {
+    if (!isScore(score)) {
+      throw new InvalidScoreRequest("every score must be a finite number");
+    }
+  }
+}
+
+function requireThreshold(threshold: number): void {
+  if (!Number.isFinite(threshold)) {
+    throw new InvalidScoreRequest("the threshold must be a finite number");
+  }
+}
+
+/** Python's `binary_scores` makes the same checks and refuses with the same code. */
+function validate(yTrue: readonly number[], yScore: readonly number[]): void {
+  requireSize(yTrue, yScore);
+  requireScores(yScore);
   requireBinaryLabels(yTrue);
   if (new Set(yTrue).size < MIN_CLASSES) {
     throw new InvalidScoreRequest("need both classes present for AUC metrics");
@@ -138,16 +164,21 @@ function tally(
 /**
  * The four confusion cells for `(yTrue, yScore)` at a decision threshold.
  *
- * Refuses exactly what Python's `binary_scores` refuses: a length mismatch, an
- * empty input, and a `yTrue` that does not hold both classes.
+ * Refuses everything Python's `binary_scores` refuses: lists of different lengths,
+ * empty ones, more than a million examples, a label other than 0 or 1, only one class,
+ * a missing score, and a score or threshold that is null, text, NaN or infinite. A
+ * threshold you leave out is 0.5. Python's `confusion_counts` does count a single class
+ * and the labels `true` and `false`; both are refused here.
  */
 export function confusionCounts(
   yTrue: readonly number[],
   yScore: readonly number[],
   options: ThresholdOptions = {},
 ): ConfusionCounts {
+  const { threshold = DEFAULT_THRESHOLD } = options;
   validate(yTrue, yScore);
-  return tally(yTrue, yScore, options.threshold ?? DEFAULT_THRESHOLD);
+  requireThreshold(threshold);
+  return tally(yTrue, yScore, threshold);
 }
 
 /**
@@ -162,6 +193,18 @@ function ratio(numerator: number, denominator: number): number {
 }
 
 /**
+ * A count is zero or more. `5 + null` is 5 in JavaScript, so misses nobody counted would
+ * otherwise come out as a recall of 1.
+ */
+function requireCounts(counts: readonly number[]): void {
+  for (const count of counts) {
+    if (!Number.isFinite(count) || count < 0) {
+      throw new InvalidScoreRequest("every count must be zero or more");
+    }
+  }
+}
+
+/**
  * Turn counted cells into the rates they determine.
  *
  * Exported separately from `binaryRates` because a caller that already tallied its
@@ -171,14 +214,18 @@ function ratio(numerator: number, denominator: number): number {
 export function ratesFromCounts(counts: ConfusionCounts): BinaryRates {
   const { truePositives, falsePositives, trueNegatives, falseNegatives } =
     counts;
+  requireCounts([truePositives, falsePositives, trueNegatives, falseNegatives]);
   const total = truePositives + falsePositives + trueNegatives + falseNegatives;
-  const precision = ratio(truePositives, truePositives + falsePositives);
-  const recall = ratio(truePositives, truePositives + falseNegatives);
   return {
     accuracy: ratio(truePositives + trueNegatives, total),
-    precision,
-    recall,
-    f1: ratio(2 * precision * recall, precision + recall),
+    precision: ratio(truePositives, truePositives + falsePositives),
+    recall: ratio(truePositives, truePositives + falseNegatives),
+    // One division, as in scikit-learn. Precision and recall are rounded already, so an
+    // F1 built from them can end in a different digit than Python's.
+    f1: ratio(
+      2 * truePositives,
+      2 * truePositives + falsePositives + falseNegatives,
+    ),
     falsePositiveRate: ratio(falsePositives, falsePositives + trueNegatives),
     falseNegativeRate: ratio(falseNegatives, falseNegatives + truePositives),
   };

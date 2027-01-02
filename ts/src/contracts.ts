@@ -79,6 +79,10 @@ export interface ExplainedComponent {
   readonly operation: Operation;
   readonly coefficient: number;
   readonly contribution: number;
+  /**
+   * How low and how high this contribution could be.
+   * Null: this input had no range, or its range made no difference.
+   */
   readonly contribution_interval: Interval | null;
 }
 
@@ -86,6 +90,10 @@ export interface ScoreResult {
   readonly schema: "assay.result/v1";
   readonly method: Method;
   readonly score: number;
+  /**
+   * How low and how high the score could be.
+   * Null: there were no ranges, or they made no difference.
+   */
   readonly interval: Interval | null;
   readonly clamp: ClampPolicy | null;
   readonly intercept: number | null;
@@ -103,6 +111,8 @@ const METHODS = ["weighted_mean", "additive", "minimum"] as const;
 const DIRECTIONS = ["higher_is_better", "lower_is_better"] as const;
 const CLAMP_POLICIES = ["reject", "clamp"] as const;
 const OPERATIONS = ["add", "subtract"] as const;
+/** Python counts these as spaces; JavaScript does not. */
+const PYTHON_SPACES = "\u001c\u001d\u001e\u001f\u0085";
 
 function fail(code: ContractCode): never {
   throw new ContractValidationError(code);
@@ -310,8 +320,15 @@ function identifier(value: unknown): string {
   return value;
 }
 
+/** Whether Python or JavaScript would call every character in the text a space. */
+function isBlank(text: string): boolean {
+  return Array.from(text).every(
+    (character) => character.trim() === "" || PYTHON_SPACES.includes(character),
+  );
+}
+
 function label(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) {
+  if (typeof value !== "string" || isBlank(value)) {
     fail(ContractCode.INVALID_LABEL);
   }
   if (hasInvalidSurrogate(value)) {
@@ -506,12 +523,13 @@ function parseAdditive(source: UnknownRecord): AdditiveRequest {
   const terms = array(shaped.terms).map(parseTerm);
   if (terms.length === 0) fail(ContractCode.EMPTY_TERMS);
   uniqueIds(terms);
+  const { intercept = 0 } = shaped;
   return {
     method: "additive",
     method_version: identifier(shaped.method_version),
     terms,
     clamp: optionalClamp(shaped.clamp),
-    intercept: finite(shaped.intercept ?? 0),
+    intercept: finite(intercept),
   };
 }
 
@@ -543,7 +561,8 @@ function decodeJson(input: string): unknown {
   if (typeof input !== "string") fail(ContractCode.INVALID_CONTRACT);
   try {
     return parseStrictJson(input);
-  } catch {
+  } catch (error) {
+    if (error instanceof ContractValidationError) throw error;
     fail(ContractCode.INVALID_CONTRACT);
   }
 }
@@ -634,8 +653,9 @@ function buildResult(source: UnknownRecord): ScoreResult {
   const components = array(source.components).map(parseExplained);
   if (components.length === 0) fail(ContractCode.EMPTY_COMPONENTS);
   uniqueIds(components);
+  const { schema = "assay.result/v1" } = source;
   return {
-    schema: parseSchema(source.schema ?? "assay.result/v1"),
+    schema: parseSchema(schema),
     method: parseMethod(source.method),
     score: finite(source.score),
     interval: optionalInterval(source.interval),
@@ -720,6 +740,23 @@ function validWeightedRow(row: ExplainedComponent, total: number): boolean {
   );
 }
 
+/**
+ * A weighted mean stops at 1. Versions up to 0.5.0-dev.6 saved the plain sums, which rounding can
+ * carry to 1.0000000000000002, and those files must still read.
+ */
+const WEIGHTED_POLICIES = ["clamp", null] as const;
+
+function matchesSums(result: ScoreResult, policy: ClampPolicy | null): boolean {
+  const shares = result.components.map((row) => row.contribution);
+  return (
+    result.score === finalResult(leftAdd(shares), policy) &&
+    intervalMatches(
+      result.interval,
+      finalBounds(summedBounds(result.components), policy),
+    )
+  );
+}
+
 function validateWeighted(result: ScoreResult): void {
   if (
     result.selected_component_id !== null ||
@@ -737,12 +774,7 @@ function validateWeighted(result: ScoreResult): void {
   if (!result.components.every((row) => validWeightedRow(row, total))) {
     fail(ContractCode.INVALID_RESULT);
   }
-  if (
-    result.score !== leftAdd(result.components.map((row) => row.contribution))
-  ) {
-    fail(ContractCode.INVALID_RESULT);
-  }
-  if (!intervalMatches(result.interval, summedBounds(result.components))) {
+  if (!WEIGHTED_POLICIES.some((policy) => matchesSums(result, policy))) {
     fail(ContractCode.INVALID_RESULT);
   }
 }
@@ -762,6 +794,11 @@ function finalResult(value: number, policy: ClampPolicy | null): number {
     return canonicalZero(Math.min(1, Math.max(0, result)));
   if (result < 0 || result > 1) fail(ContractCode.INVALID_RESULT);
   return result;
+}
+
+function finalBounds(bounds: Bounds, policy: ClampPolicy | null): Bounds {
+  if (bounds === null) return null;
+  return [finalResult(bounds[0], policy), finalResult(bounds[1], policy)];
 }
 
 function additivePoint(result: ScoreResult): number {
@@ -790,7 +827,7 @@ function additiveBounds(result: ScoreResult): Bounds {
   let high = result.intercept;
   for (const row of result.components)
     [low, high] = advanceBounds(low, high, row);
-  return [finalResult(low, result.clamp), finalResult(high, result.clamp)];
+  return finalBounds([low, high], result.clamp);
 }
 
 function validAdditiveRow(row: ExplainedComponent): boolean {

@@ -1,4 +1,5 @@
 export const ContractCode = {
+  DUPLICATE_FIELD: "assay.duplicate_field",
   DUPLICATE_IDENTIFIER: "assay.duplicate_identifier",
   EMPTY_COMPONENTS: "assay.empty_components",
   EMPTY_TERMS: "assay.empty_terms",

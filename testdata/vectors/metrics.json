@@ -14,8 +14,19 @@
     "Python and TypeScript reach these answers by different routes: Python delegates to",
     "trec_eval (via ir_measures) and scikit-learn, TypeScript counts them out against the",
     "definitions. That is precisely why the pin has to exist. A divergence fails CI in",
-    "both languages rather than being discovered later by a human."
+    "both languages rather than being discovered later by a human.",
+    "",
+    "JSON cannot hold NaN or Infinity, so a case writes {\"$number\": \"NaN\"} and both",
+    "replays read that as the number. A refusal case has a threshold only when it is about",
+    "the threshold; the others use the default. A 'relevant' that is a list holds ids",
+    "without gains, for binary_judgments and binaryJudgments. 'limits' holds the largest sizes both",
+    "languages accept: each replay builds a request exactly at a limit and one past it."
   ],
+  "limits": {
+    "items": 1000000,
+    "ranking_k": 1000000,
+    "relevance_gain": 1000000
+  },
   "ranking": [
     {
       "name": "mixed_hits_at_3",
@@ -96,6 +107,32 @@
       }
     },
     {
+      "name": "document_ids_alike_up_to_a_nul",
+      "hand": "The relevant ids are 'a<NUL>b' and 'd2'. Position 1 holds 'a<NUL>c', a different document that nobody judged, so P@1=0/1, R@1=0/2 and F1 takes the 0/0 branch. The first hit is 'd2' at rank 2, so RR=1/2. Python used to say P@1=1: trec_eval is C, which ends a text at NUL, so both ids read as 'a'.",
+      "relevant": { "a\u0000b": 1, "d2": 1 },
+      "ranked": ["a\u0000c", "d2", "d3"],
+      "k": 1,
+      "expected": {
+        "precision_at_k": 0.0,
+        "recall_at_k": 0.0,
+        "f1_at_k": 0.0,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "name": "document_id_is_half_a_surrogate_pair",
+      "hand": "The one relevant id is half of an emoji, as a text cut in the middle leaves behind. It is at rank 2, so P@2=1/2, R@2=1/1, F1=2*(1/2)*1/((1/2)+1)=2/3 and RR=1/2. This id used to crash the whole Python process inside trec_eval.",
+      "relevant": { "\ud83d": 1 },
+      "ranked": ["d1", "\ud83d"],
+      "k": 2,
+      "expected": {
+        "precision_at_k": 0.5,
+        "recall_at_k": 1.0,
+        "f1_at_k": 0.6666666666666666,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
       "name": "recall_denominator_is_the_relevant_set",
       "hand": "10 relevant documents, the ranker returned 2 and both are relevant. P@2=2/2=1.0 (perfect) while R@2=2/10=0.2. The two must not collapse into one number: dividing recall by k would report 1.0 here and hide 8 misses.",
       "relevant": {
@@ -157,6 +194,118 @@
       "name": "relevance_gain_is_negative",
       "why": "a relevance grade is a level; there is no level below not-relevant",
       "relevant": { "d1": -1 },
+      "ranked": ["d1"],
+      "k": 1,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "k_is_fractional",
+      "why": "there is no position two and a half",
+      "relevant": { "d1": 1 },
+      "ranked": ["d1", "d2"],
+      "k": 2.5,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "k_is_missing",
+      "why": "there is no default cut-off here; a missing one is not zero and not one",
+      "relevant": { "d1": 1 },
+      "ranked": ["d1", "d2"],
+      "k": null,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "k_is_text",
+      "why": "the text '2' is not the number 2",
+      "relevant": { "d1": 1 },
+      "ranked": ["d1", "d2"],
+      "k": "2",
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "k_is_not_a_number",
+      "why": "NaN names no position",
+      "relevant": { "d1": 1 },
+      "ranked": ["d1", "d2"],
+      "k": { "$number": "NaN" },
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevance_gain_is_missing",
+      "why": "nobody judged this document, and a missing gain is not a zero",
+      "relevant": { "d1": 1, "d2": null },
+      "ranked": ["d1", "d2"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevance_gain_is_text",
+      "why": "the text '1' is not the number 1",
+      "relevant": { "d1": "1" },
+      "ranked": ["d1", "d2"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevance_gain_is_true",
+      "why": "a gain says how relevant a document is, and true does not",
+      "relevant": { "d1": true },
+      "ranked": ["d1", "d2"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevance_gain_is_not_a_number",
+      "why": "NaN is neither relevant nor not relevant",
+      "relevant": { "d1": 1, "d2": { "$number": "NaN" } },
+      "ranked": ["d1", "d2"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevance_gain_is_infinite",
+      "why": "no document is infinitely relevant",
+      "relevant": { "d1": { "$number": "Infinity" } },
+      "ranked": ["d1", "d2"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "ranked_list_holds_a_number",
+      "why": "a document id is text. JavaScript would match the number 1 to the judged id '1' and report a hit Python refuses",
+      "relevant": { "1": 1 },
+      "ranked": [1, "d2"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "ranked_list_holds_a_missing_id",
+      "why": "position 1 came back without an id, so nobody can say whether it was a hit",
+      "relevant": { "d1": 1 },
+      "ranked": [null, "d1"],
+      "k": 2,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevant_list_holds_a_missing_id",
+      "why": "one right answer came without an id. JavaScript made it a document called 'null', so finding the only real one gave a recall of 0.5",
+      "relevant": ["d1", null],
+      "ranked": ["d1"],
+      "k": 1,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevant_list_holds_a_number",
+      "why": "a document id is text. JavaScript would turn the number 1 into the id '1' and report a hit Python refuses",
+      "relevant": [1],
+      "ranked": ["1"],
+      "k": 1,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevant_list_holds_a_list",
+      "why": "a list is not a document id. Python used to stop with a bare TypeError",
+      "relevant": [["d1"]],
       "ranked": ["d1"],
       "k": 1,
       "code": "assay.invalid_ranking_request"
@@ -265,6 +414,44 @@
         "false_positive_rate": 0.25,
         "false_negative_rate": 0.5
       }
+    },
+    {
+      "name": "scores_given_as_true_and_false",
+      "hand": "a yes/no decision is a score: true counts as 1 and false as 0 in both languages. At 0.5 the predictions are (1,0,1,0) against labels (1,0,0,1): tp=idx0, tn=idx1, fp=idx2, fn=idx3 -- one of every cell, so every rate is 1/2.",
+      "y_true": [1, 0, 0, 1],
+      "y_score": [true, false, true, false],
+      "threshold": null,
+      "expected": {
+        "true_positives": 1,
+        "false_positives": 1,
+        "true_negatives": 1,
+        "false_negatives": 1,
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1": 0.5,
+        "false_positive_rate": 0.5,
+        "false_negative_rate": 0.5
+      }
+    },
+    {
+      "name": "f1_agrees_to_the_last_digit",
+      "hand": "idx0 (0.9, label 1) is the only hit, the other eight positives are missed, all three negatives stay below 0.5. tp=1, fp=0, tn=3, fn=8. accuracy=(1+3)/12=1/3, precision=1/1, recall=1/9, f1=2*1/(2*1+0+8)=2/10=0.2, fpr=0/(0+3), fnr=8/9. 1/9 is already rounded, so F1 built from precision and recall comes out as 0.19999999999999998.",
+      "y_true": [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+      "y_score": [0.9, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+      "threshold": null,
+      "expected": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "true_negatives": 3,
+        "false_negatives": 8,
+        "accuracy": 0.3333333333333333,
+        "precision": 1.0,
+        "recall": 0.1111111111111111,
+        "f1": 0.2,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.8888888888888888
+      }
     }
   ],
   "classification_refusals": [
@@ -294,6 +481,102 @@
       "why": "REFUSED IN BOTH LANGUAGES with the same coded InvalidScoreRequest. Python validates binary labels before scikit-learn so neither runtime silently changes the contract.",
       "y_true": [0, 1, 2],
       "y_score": [0.1, 0.6, 0.9],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "label_is_missing",
+      "why": "an example nobody labelled cannot be right or wrong",
+      "y_true": [1, 1, 0, null],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "label_is_a_list",
+      "why": "a list is neither 0 nor 1. Python used to stop with a bare TypeError",
+      "y_true": [1, 1, 0, [0]],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "score_is_missing",
+      "why": "a missing score used to count as 'below the threshold' in TypeScript: recall 0.5, as if the model had missed one",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, null, 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "score_is_not_a_number",
+      "why": "same as a missing score: NaN is below no threshold and above none",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, { "$number": "NaN" }, 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "every_score_is_not_a_number",
+      "why": "TypeScript reported recall 0: a broken score column looked like a model that finds nothing",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [{ "$number": "NaN" }, { "$number": "NaN" }, { "$number": "NaN" }, { "$number": "NaN" }],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "score_is_infinite",
+      "why": "infinity is an overflow upstream, not a very sure model",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, { "$number": "Infinity" }, 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "score_is_minus_infinity",
+      "why": "the same overflow in the other direction",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, 0.8, 0.2, { "$number": "-Infinity" }],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "score_is_text",
+      "why": "the text '0.9' is not the number 0.9",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, "0.9", 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "threshold_is_missing",
+      "why": "a caller who passes null did not choose the default",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "threshold": null,
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "threshold_is_not_a_number",
+      "why": "nothing is above NaN, so every prediction would come out negative",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "threshold": { "$number": "NaN" },
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "threshold_is_infinite",
+      "why": "nothing is above infinity, so every prediction would come out negative",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "threshold": { "$number": "Infinity" },
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "threshold_is_text",
+      "why": "the text '0.5' is not the number 0.5",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "threshold": "0.5",
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "threshold_is_true",
+      "why": "true is not a cut-off",
+      "y_true": [1, 1, 0, 0],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "threshold": true,
       "code": "assay.invalid_request"
     }
   ]

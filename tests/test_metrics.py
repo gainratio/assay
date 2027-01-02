@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import asdict, astuple
+from decimal import Decimal
+from functools import partial
 
 import pytest
 
+from assay.calibration import calibration_report
 from assay.errors import InvalidScoreRequest
 from assay.metrics import (
     ConfusionCounts,
@@ -19,6 +23,23 @@ from assay.metrics import (
 # cannot pass by accident when two cells are read in the wrong order.
 _Y_TRUE = [1, 1, 1, 1, 1, 0, 0, 0, 0, 0]
 _Y_SCORE = [0.9, 0.8, 0.7, 0.4, 0.1, 0.6, 0.2, 0.2, 0.1, 0.1]
+
+_CALCULATORS = (binary_scores, confusion_counts, false_negative_rate, correctness)
+_LABEL_READERS = (*_CALCULATORS, partial(calibration_report, n_bins=2))
+
+
+class _PandasNA:
+    """Behaves like ``pandas.NA``, the missing value in a pandas column. Comparing it gives
+    NA again, and NA raises when it is asked for a yes or no."""
+
+    def __eq__(self, other: object) -> object:
+        return self
+
+    def __hash__(self) -> int:
+        return 2**61 - 1
+
+    def __bool__(self) -> bool:
+        raise TypeError
 
 
 def test_should_score_perfect_separation_as_one() -> None:
@@ -75,9 +96,42 @@ def test_should_allow_one_class_for_confusion_primitives(label: int) -> None:
     assert len(hits) == 3
 
 
-@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf])
+@pytest.mark.parametrize("score", [None, "0.9", math.nan])
+@pytest.mark.parametrize("calculator", _CALCULATORS)
+def test_should_refuse_a_score_that_is_not_a_number_in_every_calculator(
+    calculator: Callable[..., object], score: object
+) -> None:
+    # Given one example whose score is missing, text, or NaN
+    # When any of the calculators reads it
+    # Then it refuses with the code a caller can handle, not a bare TypeError
+    with pytest.raises(InvalidScoreRequest):
+        calculator([1, 0, 1], [0.9, 0.1, score])
+
+
+@pytest.mark.parametrize("label", [None, "1", 2, _PandasNA()])
+@pytest.mark.parametrize("calculator", _LABEL_READERS)
+def test_should_refuse_a_label_that_is_not_zero_or_one_in_every_calculator(
+    calculator: Callable[..., object], label: object
+) -> None:
+    # Given one example whose right answer is missing, text, or a third class
+    # When any of the calculators reads it
+    # Then it refuses. `correctness` has no scikit-learn behind it, and would call the
+    # example a mistake
+    with pytest.raises(InvalidScoreRequest):
+        calculator([1, 0, label], [0.9, 0.1, 0.5])
+
+
+def test_should_count_the_labels_true_and_false_as_one_and_zero() -> None:
+    # Given right answers written as True and False, which TypeScript refuses
+    # When they are counted
+    # Then they count as 1 and 0. docs/METHODS.md names this difference
+    assert confusion_counts([True, False], [0.9, 0.1]) == confusion_counts([1, 0], [0.9, 0.1])
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, 10**400, Decimal("sNaN")])
 def test_should_refuse_nonfinite_classification_numbers(bad: float) -> None:
-    # Given a non-finite score or threshold
+    # Given a score or threshold that is not finite, is too large for a float, or is the
+    # NaN that raises a ValueError when it is read
     with pytest.raises(InvalidScoreRequest) as score_error:
         binary_scores([0, 1], [0.1, bad])
     with pytest.raises(InvalidScoreRequest) as threshold_error:

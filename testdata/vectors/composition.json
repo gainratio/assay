@@ -187,5 +187,39 @@
       "inputs_hash": "sha256:09c0694100a04d66119ca5712cb669459e7bece368e36f729d2bb1c98f4f1115",
       "selected_component_id": "sav_pct"
     }
+  },
+  {
+    "id": "perfect_score_stops_at_one",
+    "consumer": "Any caller",
+    "source": "every measurement at its best, with the smallest whole-number weights whose rounded shares add up to 1.0000000000000002",
+    "scope": "the score and the top of the range stop at 1, with clamp here and with reject in each language's own tests; testdata/saved-results holds what older versions wrote",
+    "request": {
+      "method": "weighted_mean",
+      "method_version": "best-case.v1",
+      "components": [
+        {"id": "speed", "label": "Speed", "value": 10.0, "scale": {"minimum": 0.0, "maximum": 10.0, "direction": "higher_is_better"}, "interval": {"low": 8.0, "high": 10.0}, "weight": 1.0},
+        {"id": "cost", "label": "Cost", "value": 10.0, "scale": {"minimum": 0.0, "maximum": 10.0, "direction": "higher_is_better"}, "interval": null, "weight": 6.0},
+        {"id": "quality", "label": "Quality", "value": 10.0, "scale": {"minimum": 0.0, "maximum": 10.0, "direction": "higher_is_better"}, "interval": null, "weight": 3.0},
+        {"id": "support", "label": "Support", "value": 10.0, "scale": {"minimum": 0.0, "maximum": 10.0, "direction": "higher_is_better"}, "interval": null, "weight": 3.0}
+      ],
+      "clamp": "clamp"
+    },
+    "expected": {
+      "schema": "assay.result/v1",
+      "method": {"id": "weighted_mean", "version": "best-case.v1"},
+      "score": 1.0,
+      "interval": {"low": 0.9846153846153847, "high": 1.0},
+      "clamp": "clamp",
+      "intercept": null,
+      "weight_total": 13.0,
+      "components": [
+        {"id": "speed", "raw": 10.0, "normalized": 1.0, "declared_weight": 1.0, "operation": "add", "coefficient": 0.07692307692307693, "contribution": 0.07692307692307693, "contribution_interval": {"low": 0.06153846153846154, "high": 0.07692307692307693}},
+        {"id": "cost", "raw": 10.0, "normalized": 1.0, "declared_weight": 6.0, "operation": "add", "coefficient": 0.46153846153846156, "contribution": 0.46153846153846156, "contribution_interval": null},
+        {"id": "quality", "raw": 10.0, "normalized": 1.0, "declared_weight": 3.0, "operation": "add", "coefficient": 0.23076923076923078, "contribution": 0.23076923076923078, "contribution_interval": null},
+        {"id": "support", "raw": 10.0, "normalized": 1.0, "declared_weight": 3.0, "operation": "add", "coefficient": 0.23076923076923078, "contribution": 0.23076923076923078, "contribution_interval": null}
+      ],
+      "inputs_hash": "sha256:78ccdc41b84e347be7f6c29b38d01c35cc130dfe3a269a5ed017188006a0e670",
+      "selected_component_id": null
+    }
   }
 ]

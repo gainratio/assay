@@ -6,7 +6,7 @@ import math
 import re
 from collections.abc import Mapping
 from enum import StrEnum
-from typing import Annotated, ClassVar, Literal, NoReturn, Self
+from typing import Annotated, ClassVar, Final, Literal, NoReturn, Self
 
 from pydantic import (
     BaseModel,
@@ -56,6 +56,7 @@ _STABLE_ID = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
 _SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 _MAX_IDENTIFIER_LENGTH = 128
 _MAX_LABEL_LENGTH = 256
+_BYTE_ORDER_MARK = "\ufeff"  # JavaScript counts it as a space; Python does not
 _SURROGATE_MIN = 0xD800
 _SURROGATE_MAX = 0xDFFF
 _JsonData = str | bytes | bytearray
@@ -145,8 +146,13 @@ def _contains_surrogate(value: str) -> bool:
     return any(_SURROGATE_MIN <= ord(character) <= _SURROGATE_MAX for character in value)
 
 
+def _is_blank(text: str) -> bool:
+    """Whether Python or JavaScript would call every character in the text a space."""
+    return all(character.isspace() or character == _BYTE_ORDER_MARK for character in text)
+
+
 def _label(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
+    if not isinstance(value, str) or _is_blank(value):
         _fail(ContractCode.INVALID_LABEL)
     if len(value) > _MAX_LABEL_LENGTH:
         _fail(ContractCode.INVALID_LABEL)
@@ -440,7 +446,7 @@ class NativeScale(_ContractModel):
 
 
 class Interval(_ContractModel):
-    """A finite uncertainty interval; deterministic values use ``None``."""
+    """The lowest and the highest a value could be. A value with no range uses ``None``."""
 
     model_config = _MODEL_CONFIG
 
@@ -507,7 +513,10 @@ class ExplainedComponent(_ContractModel):
     operation: _ExplicitOperation
     coefficient: _NonnegativeCoefficient
     contribution: _FiniteNumber
-    contribution_interval: Interval | None
+    contribution_interval: Interval | None = Field(
+        description="How low and how high this contribution could be. "
+        "Null: this input had no range, or its range made no difference."
+    )
 
 
 class Method(_ContractModel):
@@ -610,7 +619,11 @@ class ScoreResult(_ContractModel):
     schema_version: Literal["assay.result/v1"] = Field(default="assay.result/v1", alias="schema")
     method: Method
     score: _FiniteNumber
-    interval: Interval | None = None
+    interval: Interval | None = Field(
+        default=None,
+        description="How low and how high the score could be. "
+        "Null: there were no ranges, or they made no difference.",
+    )
     clamp: _ExplicitClampPolicy | None
     intercept: _FiniteNumber | None
     weight_total: _PositiveWeight | None
@@ -626,6 +639,9 @@ class ScoreResult(_ContractModel):
 
 
 _ContributionBounds = tuple[float, float] | None
+# A weighted mean stops at 1. Versions up to 0.5.0.dev6 saved the plain sums, which rounding can
+# carry to 1.0000000000000002, and those files must still read.
+_WEIGHTED_POLICIES: Final = (ClampPolicy.CLAMP, None)
 
 
 def _require_result(condition: bool) -> None:
@@ -707,8 +723,14 @@ def _require_weighted_result(result: ScoreResult) -> None:
     total = _weight_total(result)
     _require_result(total == _result_add(_declared_weights(rows)))
     _require_result(_valid_weighted_rows(rows, total))
-    _require_result(result.score == _result_add(tuple(row.contribution for row in rows)))
-    _require_result(_matches_interval(result.interval, _sum_interval(rows)))
+    _require_result(any(_matches_sums(result, policy) for policy in _WEIGHTED_POLICIES))
+
+
+def _matches_sums(result: ScoreResult, policy: ClampPolicy | None) -> bool:
+    rows = result.components
+    score = _final_result(_result_add(tuple(row.contribution for row in rows)), policy)
+    bounds = _final_bounds(_sum_interval(rows), policy)
+    return result.score == score and _matches_interval(result.interval, bounds)
 
 
 def _weighted_shape(result: ScoreResult) -> bool:
@@ -770,6 +792,12 @@ def _final_result(value: float, policy: ClampPolicy | None) -> float:
     return value
 
 
+def _final_bounds(bounds: _ContributionBounds, policy: ClampPolicy | None) -> _ContributionBounds:
+    if bounds is None:
+        return None
+    return _final_result(bounds[0], policy), _final_result(bounds[1], policy)
+
+
 def _additive_interval(result: ScoreResult) -> _ContributionBounds:
     if not _has_contribution_intervals(result.components):
         return None
@@ -778,7 +806,7 @@ def _additive_interval(result: ScoreResult) -> _ContributionBounds:
     low = high = result.intercept
     for row in result.components:
         low, high = _advance_result_bounds(low, high, row)
-    return _final_result(low, result.clamp), _final_result(high, result.clamp)
+    return _final_bounds((low, high), result.clamp)
 
 
 def _advance_result_bounds(low: float, high: float, row: ExplainedComponent) -> tuple[float, float]:

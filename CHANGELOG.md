@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+### Fixed
+
+When you update, expect the TypeScript calculators to throw where they used to guess. Update
+the programs that read saved results before the ones that save them. Change anything that
+looks for the words "Interval: deterministic".
+
+- **The TypeScript calculators refuse a missing score instead of making up a number.** With no
+  score for one of two positives, recall came out as 0.5, and with `NaN` for every score as 0.
+  They now throw if a score is missing, if a score, cut-off or count is `null`, text, `NaN` or
+  infinite, if a document id isn't text, and above the sizes Python allows. Python refused these
+  already, some of them with a bare `TypeError`; now they all have an `assay.*` code.
+- **F1 ends in the same digit in both languages.** For one hit and eight misses TypeScript gave
+  0.19999999999999998. It now gives 0.2, as Python does.
+- **TypeScript errors no longer repeat your values.** A refused gain and its document id, a
+  refused label and a refused `k` were in the message, so an app that logs its errors kept them.
+  The codes are the same.
+- **Python's ranking calculators tell every document apart.** Ids that differ only after a NUL
+  character counted as one document, and an id with half a surrogate pair crashed the process.
+- **A weighted mean never goes above 1.** Rounding could make it 1.0000000000000002, and a second
+  request then refused it as a 0–1 measurement. Every other score and every `inputs_hash` stays
+  the same. Saved results still read, but older versions refuse a score that stopped at 1.
+- **Python and TypeScript refuse the same requests.** TypeScript scored `"intercept": null` as 0
+  and read a saved result with `"schema": null`. Each language accepted labels that the other
+  calls blank. Both now refuse all of these.
+- **TypeScript refuses a field that appears twice.** `parseRequestJson` and
+  `parseScoreResultJson` kept the last copy. They now throw `assay.duplicate_field`, like Python.
+- **The old Python `composite` refuses numbers it can't calculate with.** An infinite measurement,
+  or a scale that is `NaN` or infinite, counted as 0 or 1, and the result looked real.
+- **A result without a range no longer reads as certain.** `assay explain` now says that there
+  were no ranges, or that they made no difference.
+- The quickstart shows a complete `assay measure` request. The docs say what a result leaves out,
+  and where the two languages differ.
+- The npm archive's pinned SHA-256 moves to `7557e822…99023d63`.
+
 ### Added
 
 - `CONTRIBUTING.md` contributor setup and pull request guide, plus an `## Under the hood (for developers)` technical summary in `README.md`.

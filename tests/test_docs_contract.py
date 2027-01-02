@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import re
 import subprocess
@@ -11,13 +12,20 @@ from pathlib import Path
 import pytest
 
 import assay
+from assay import cli, compose, parse_request
 from assay.composite import SubScore, composite
+from assay.measurement import measure, parse_measurement_json
 
 _ROOT = Path(__file__).resolve().parents[1]
 _README = _ROOT / "README.md"
 _QUICKSTART = _ROOT / "QUICKSTART.md"
 _ARCHITECTURE = _ROOT / "docs" / "ARCHITECTURE.md"
 _METHODS = _ROOT / "docs" / "METHODS.md"
+_MEASURE = "### A complete measurement request\n"
+_LEFT_OUT = (
+    "It does not keep your labels or scales, and it shows an uncertainty range only by its "
+    "effect on the score."
+)
 _PUBLIC_DOCS = (
     _README,
     _QUICKSTART,
@@ -161,6 +169,39 @@ def test_should_make_one_install_line_the_first_runnable_block() -> None:
     assert readme.index("## Try it\n") < readme.index(f"```bash\n{blocks[0]}")
 
 
+def _measure_section() -> str:
+    after = _read(_QUICKSTART).split(_MEASURE, maxsplit=1)[1]
+    return after.split("\n## ", maxsplit=1)[0]
+
+
+def test_should_show_a_complete_measurement_request_and_what_it_prints(
+    monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # Given the request, the command and the report on the quickstart page
+    section = _measure_section()
+    request, report = _blocks(section, "json")
+    arguments = _blocks(section, "bash")[0].removeprefix("uv run ").split()
+    # When that command runs from the checkout
+    monkeypatch.chdir(_ROOT)
+    monkeypatch.setattr("sys.argv", arguments)
+    assert cli.main() == 0
+    # Then the page shows the file it read and every field it printed
+    assert request == _read(_ROOT / arguments[-1])
+    assert json.loads(report) == json.loads(capfd.readouterr().out)
+
+
+@pytest.mark.parametrize("metric", ["ranking", "agreement"])
+def test_should_name_every_field_the_other_calculators_need(metric: str) -> None:
+    # Given the fields the quickstart page lists for one calculator
+    entry = _measure_section().split(f"\n- `{metric}`", maxsplit=1)[1].split("\n- ", maxsplit=1)[0]
+    fields = re.findall(r'`("\w+": [^`]+)`', entry)
+    # When a request holds those, a metric and a version, and nothing else
+    body = f'{{"metric": "{metric}", "metric_version": "v1", {", ".join(fields)}}}'
+    report = measure(parse_measurement_json(body))
+    # Then it is complete
+    assert report.metric == metric
+
+
 def test_should_bound_all_cross_product_vocabulary_to_one_limits_bullet() -> None:
     # Given the README text
     readme = _read(_README)
@@ -183,6 +224,26 @@ def test_should_define_all_methods_and_result_fields() -> None:
     assert all(f"`{field}`" in methods for field in _FIELDS)
     assert "(value - minimum) / (maximum - minimum)" in methods
     assert "(maximum - value) / (maximum - minimum)" in methods
+
+
+def test_should_say_which_parts_of_a_request_a_result_leaves_out() -> None:
+    # Given a measurement whose label, scale and uncertainty range are easy to recognise
+    battery = {
+        "id": "battery",
+        "label": "Battery life",
+        "value": 10.5,
+        "scale": {"minimum": 2.25, "maximum": 22.75, "direction": "higher_is_better"},
+        "interval": {"low": 9.125, "high": 11.875},
+        "weight": 1,
+    }
+    request = {"method": "weighted_mean", "method_version": "v1", "components": [battery]}
+    # When its result is saved
+    saved = compose(parse_request({**request, "clamp": "reject"})).model_dump_json()
+    # Then the raw number and the range's effect are there, the rest is not, and the page says so
+    assert '"raw":10.5' in saved
+    assert '"contribution_interval":{' in saved
+    assert not [part for part in ("Battery life", "22.75", "9.125") if part in saved]
+    assert _LEFT_OUT in " ".join(_read(_ARCHITECTURE).split())
 
 
 def test_should_document_legacy_python_composite_as_nonportable_compatibility() -> None:
