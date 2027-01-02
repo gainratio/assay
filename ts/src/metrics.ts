@@ -216,13 +216,16 @@ export function ratesFromCounts(counts: ConfusionCounts): BinaryRates {
     counts;
   requireCounts([truePositives, falsePositives, trueNegatives, falseNegatives]);
   const total = truePositives + falsePositives + trueNegatives + falseNegatives;
-  const precision = ratio(truePositives, truePositives + falsePositives);
-  const recall = ratio(truePositives, truePositives + falseNegatives);
   return {
     accuracy: ratio(truePositives + trueNegatives, total),
-    precision,
-    recall,
-    f1: ratio(2 * precision * recall, precision + recall),
+    precision: ratio(truePositives, truePositives + falsePositives),
+    recall: ratio(truePositives, truePositives + falseNegatives),
+    // One division, as in scikit-learn. Precision and recall are rounded already, so an
+    // F1 built from them can end in a different digit than Python's.
+    f1: ratio(
+      2 * truePositives,
+      2 * truePositives + falsePositives + falseNegatives,
+    ),
     falsePositiveRate: ratio(falsePositives, falsePositives + trueNegatives),
     falseNegativeRate: ratio(falseNegatives, falseNegatives + truePositives),
   };

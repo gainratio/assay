@@ -151,6 +151,30 @@ describe("ratesFromCounts", () => {
     ).toEqual(binaryRates(Y_TRUE, Y_SCORE));
   });
 
+  it("rounds F1 once, as scikit-learn does, for every small tally", () => {
+    // Given every tally of 1 to 12 hits with up to 12 false alarms and 12 misses
+    const upTo12 = Array.from({ length: 13 }, (_, count) => count);
+    const tallies = upTo12.slice(1).flatMap((hits) =>
+      upTo12.flatMap((alarms) =>
+        upTo12.map((misses) => ({
+          truePositives: hits,
+          falsePositives: alarms,
+          trueNegatives: 1,
+          falseNegatives: misses,
+        })),
+      ),
+    );
+    // When F1 is taken from each
+    // Then it is one division of whole numbers. Precision and recall are rounded
+    // already: built from those, 747 of these F1s end in a different digit than Python's
+    expect(tallies.map((tally) => ratesFromCounts(tally).f1)).toEqual(
+      tallies.map(
+        ({ truePositives: hits, falsePositives, falseNegatives }) =>
+          (2 * hits) / (2 * hits + falsePositives + falseNegatives),
+      ),
+    );
+  });
+
   it("reports zeroes rather than NaN for an all-zero tally", () => {
     // Given a tally with nothing in it at all
     // When the rates are derived

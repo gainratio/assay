@@ -433,6 +433,25 @@
         "false_positive_rate": 0.5,
         "false_negative_rate": 0.5
       }
+    },
+    {
+      "name": "f1_agrees_to_the_last_digit",
+      "hand": "idx0 (0.9, label 1) is the only hit, the other eight positives are missed, all three negatives stay below 0.5. tp=1, fp=0, tn=3, fn=8. accuracy=(1+3)/12=1/3, precision=1/1, recall=1/9, f1=2*1/(2*1+0+8)=2/10=0.2, fpr=0/(0+3), fnr=8/9. 1/9 is already rounded, so F1 built from precision and recall comes out as 0.19999999999999998.",
+      "y_true": [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+      "y_score": [0.9, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+      "threshold": null,
+      "expected": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "true_negatives": 3,
+        "false_negatives": 8,
+        "accuracy": 0.3333333333333333,
+        "precision": 1.0,
+        "recall": 0.1111111111111111,
+        "f1": 0.2,
+        "false_positive_rate": 0.0,
+        "false_negative_rate": 0.8888888888888888
+      }
     }
   ],
   "classification_refusals": [

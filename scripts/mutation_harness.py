@@ -896,6 +896,27 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="ts-metrics-f1-is-rounded-once",
+        claim="F1 ends in the same digit in both languages",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector f1_agrees_to_the_last_digit: every rate matches",
+        ),
+        edit=_replace_once(
+            "    f1: ratio(\n"
+            "      2 * truePositives,\n"
+            "      2 * truePositives + falsePositives + falseNegatives,\n"
+            "    ),",
+            "    f1: ratio(\n"
+            "      2 * ratio(truePositives, truePositives + falsePositives) *\n"
+            "        ratio(truePositives, truePositives + falseNegatives),\n"
+            "      ratio(truePositives, truePositives + falsePositives) +\n"
+            "        ratio(truePositives, truePositives + falseNegatives),\n"
+            "    ),",
+        ),
+    ),
+    Mutation(
         name="ts-metrics-refuses-a-tally-with-a-missing-count",
         claim="misses nobody counted are refused, not added up as zero",
         target=_TS_METRICS,
@@ -1013,8 +1034,8 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
-        name="documented-metric-vector-count-is-53",
-        claim="the documented 9 ranking + 21 ranking-refusal + 6 classification + 17 "
+        name="documented-metric-vector-count-is-54",
+        claim="the documented 9 ranking + 21 ranking-refusal + 7 classification + 17 "
         "classification-refusal shared metric cases are all still shipped",
         target=_METRIC_VECTORS,
         guard=(

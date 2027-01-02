@@ -56,9 +56,10 @@ _ITEMS, _DEEPEST_K, _HIGHEST_GAIN = (
 # A refusal about the cut-off says nothing about the metrics that have none.
 _LIST_REFUSALS = [c for c in _VECTORS["ranking_refusals"] if not c["name"].startswith("k_is_")]
 
-# The two languages reach these numbers by different routes (a C++ trec_eval binary on
-# one side, integer counting on the other), so equality is asserted to a tolerance far
-# tighter than any real disagreement and far looser than double-rounding noise.
+# The two languages reach the ranking numbers by different routes (a C++ trec_eval binary
+# on one side, integer counting on the other), so those are compared with a tolerance far
+# tighter than any real disagreement and far looser than double-rounding noise. The
+# classification rates are one division each, so those are compared exactly.
 _TOL = 1e-12
 
 
@@ -174,10 +175,10 @@ def test_classification_vector_replays_to_the_hand_computed_rates(case: dict) ->
     # When scikit-learn scores it through assay's Python face
     scores = binary_scores(case["y_true"], case["y_score"], **_threshold_kwargs(case))
     # Then every threshold rate equals the hand-computed number TypeScript also asserts
-    assert scores.accuracy == _approx(want["accuracy"])
-    assert scores.precision == _approx(want["precision"])
-    assert scores.recall == _approx(want["recall"])
-    assert scores.f1 == _approx(want["f1"])
+    assert scores.accuracy == want["accuracy"]
+    assert scores.precision == want["precision"]
+    assert scores.recall == want["recall"]
+    assert scores.f1 == want["f1"]
 
 
 @pytest.mark.parametrize("case", _VECTORS["classification"], ids=lambda c: c["name"])
@@ -200,8 +201,8 @@ def test_classification_vector_rates_follow_from_its_cells(case: dict) -> None:
     negatives = want["false_positives"] + want["true_negatives"]
     # When the two rates scikit-learn does not return are computed from the cells
     # Then they are the ones recorded, so FPR and FNR cannot drift from the counts
-    assert want["false_positive_rate"] == _approx(want["false_positives"] / negatives)
-    assert want["false_negative_rate"] == _approx(want["false_negatives"] / positives)
+    assert want["false_positive_rate"] == want["false_positives"] / negatives
+    assert want["false_negative_rate"] == want["false_negatives"] / positives
     # and FNR is the miss rate, which is where a sign flip would show
     assert want["false_negative_rate"] == _approx(1.0 - want["recall"])
 

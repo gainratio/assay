@@ -119,9 +119,10 @@ function documentIds(count: number): string[] {
 /**
  * The tolerance the Python replay uses, written here as the same literal.
  *
- * The two languages reach these numbers by different routes (a C++ trec_eval binary
- * on one side, integer counting on the other), so equality is asserted far tighter
- * than any real disagreement and far looser than double-rounding noise.
+ * The two languages reach the ranking numbers by different routes (a C++ trec_eval
+ * binary on one side, integer counting on the other), so those are compared far tighter
+ * than any real disagreement and far looser than double-rounding noise. The
+ * classification rates are one division each, so those are compared exactly.
  */
 const TOLERANCE = 1e-12;
 
@@ -246,14 +247,14 @@ describe("classification vectors replay Python's scikit-learn answers", () => {
     });
 
     it(`vector ${v.name}: every rate matches`, () => {
-      const want = v.expected;
-      const got = binaryRates(v.y_true, v.y_score, options);
-      expectClose(got.accuracy, want.accuracy, "accuracy");
-      expectClose(got.precision, want.precision, "precision");
-      expectClose(got.recall, want.recall, "recall");
-      expectClose(got.f1, want.f1, "f1");
-      expectClose(got.falsePositiveRate, want.false_positive_rate, "fpr");
-      expectClose(got.falseNegativeRate, want.false_negative_rate, "fnr");
+      expect(binaryRates(v.y_true, v.y_score, options)).toEqual({
+        accuracy: v.expected.accuracy,
+        precision: v.expected.precision,
+        recall: v.expected.recall,
+        f1: v.expected.f1,
+        falsePositiveRate: v.expected.false_positive_rate,
+        falseNegativeRate: v.expected.false_negative_rate,
+      });
     });
 
     it(`vector ${v.name}: rates derived from the cells alone agree`, () => {
