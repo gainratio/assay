@@ -57,6 +57,8 @@
 - **The docs no longer say that a result keeps every input.** It keeps every raw number and
   every step from there to the score, but not your labels or scales. Save the request too if
   you may need to work out the score again.
+- The npm package has changed code and a new file, `limits.js`, so its pinned archive SHA-256
+  moves to `1fa65795…22089548`.
 
 ### Added
 
