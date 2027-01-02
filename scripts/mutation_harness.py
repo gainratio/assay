@@ -1293,7 +1293,7 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
             "    return (\n"
             "        _PREIMAGE_VERSION,\n"
             "        request.method,\n"
-            '        "northstar-v2",',
+            '        "review-v2",',
         ),
     ),
     Mutation(

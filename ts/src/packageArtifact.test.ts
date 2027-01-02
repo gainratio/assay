@@ -178,7 +178,7 @@ console.log(JSON.stringify(ids));
       ]);
 
       expect(JSON.parse(output) as ReadonlyArray<string>).toEqual([
-        "northstar_uncapped_weighted",
+        "release_review_weighted",
         "edgereco_recommendation",
         "amlfilter_match_confidence",
         "almamesh_domain_strength_forward_tie",

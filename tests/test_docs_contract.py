@@ -15,12 +15,14 @@ from assay.composite import SubScore, composite
 
 _ROOT = Path(__file__).resolve().parents[1]
 _README = _ROOT / "README.md"
+_QUICKSTART = _ROOT / "QUICKSTART.md"
+_ARCHITECTURE = _ROOT / "docs" / "ARCHITECTURE.md"
 _METHODS = _ROOT / "docs" / "METHODS.md"
 _PUBLIC_DOCS = (
     _README,
-    _ROOT / "QUICKSTART.md",
+    _QUICKSTART,
     _ROOT / "ts" / "README.md",
-    _ROOT / "docs" / "ARCHITECTURE.md",
+    _ARCHITECTURE,
     _ROOT / "docs" / "OPERATIONS.md",
     _ROOT / "docs" / "GETTING_STARTED.md",
     _METHODS,
@@ -34,8 +36,8 @@ _STATUS = (
     "and `@gainratio/assay` 0.5.0-dev.6 on npm. There is no stable release yet."
 )
 _OPTIONAL = (
-    "Assay only computes scores. Sealing evidence about a result is a separate project, "
-    "Avow, and neither package imports or requires the other."
+    "Assay doesn't sign its results. To prove that a saved score hasn't changed since you "
+    "signed it, use our other project, Avow. Each works alone."
 )
 _TS_OPTIONAL = (
     "Assay computes scores; Avow seals evidence. They are separate products and neither "
@@ -134,44 +136,29 @@ def _typecheck_typescript(
 
 
 def test_should_open_with_exact_product_identity_and_status() -> None:
-    # Given the root product page
+    # Given the root product page and the quickstart's install section
     readme = _read(_README)
+    install = _read(_QUICKSTART).split("## Install the published packages\n", maxsplit=1)[1]
     # When its opening and installation status are read
     # Then one product identity, its tagline, and the exact prerelease status are present
     assert readme.startswith(f"# Assay\n\n{_TAGLINE}\n")
     assert readme.count("# Assay") == 1
-    assert _STATUS in readme
-    assert readme.index(_TAGLINE) < readme.index("## Install\n") < readme.index(_STATUS)
-    assert "`pip install assay-engine`" in readme
-    assert "`npm install @gainratio/assay`" in readme
+    assert _STATUS in install
+    words = " ".join(readme.split())
+    assert "There is no final release yet, so this installs the pre-release 0.5.0.dev6." in words
+    assert "`npm install @gainratio/assay` gives you 0.5.0-dev.6." in words
+    assert "It is a pre-release, so the API may still change." in words
 
 
 def test_should_make_one_install_line_the_first_runnable_block() -> None:
     # Given every shell block in README order
     readme = _read(_README)
     blocks = _blocks(readme, "bash")
-    # When a cold reader reaches the first runnable material
-    # Then it is one pinned install line, and the artifact-backed demo stays one line
+    # When a newcomer reaches the first runnable material
+    # Then it is one install line, and the artifact-backed demo stays one line
     assert blocks[0] == "pip install assay-engine\n"
-    assert "bash examples/run_composite.sh\n" in blocks
+    assert "bash examples/run_composite.sh\n" in _blocks(_read(_QUICKSTART), "bash")
     assert readme.index("## Try it\n") < readme.index(f"```bash\n{blocks[0]}")
-
-
-def test_should_order_example_explanation_and_limits_before_install() -> None:
-    # Given the README text
-    readme = _read(_README)
-    required = (
-        "## Try it",
-        "## How it works",
-        "## What it does not do",
-        "## When to use something else",
-        "## Install",
-        "## Develop",
-    )
-    # When the required sections are located
-    positions = tuple(readme.index(f"\n{heading}\n") for heading in required)
-    # Then the real example and its honest limits come before setup detail
-    assert positions == tuple(sorted(positions))
 
 
 def test_should_bound_all_cross_product_vocabulary_to_one_limits_bullet() -> None:
@@ -206,15 +193,14 @@ def test_should_document_legacy_python_composite_as_nonportable_compatibility() 
         SubScore("c", 0.7, 0.6, 0.8, 0.0, 1.0, 1.0),
     )
     result = composite(scores)
-    # When README and architecture describe the supported composition surfaces
-    documents = (_read(_README), _read(_ROOT / "docs" / "ARCHITECTURE.md"))
-    # Then they distinguish the portable API from the deep-import compatibility adapter
+    # When the architecture guide describes the supported composition surfaces
+    text = _read(_ARCHITECTURE)
+    # Then it distinguishes the portable API from the deep-import compatibility adapter
     assert "composite" not in assay.__all__
     assert not hasattr(result, "method")
     assert not hasattr(result, "inputs_hash")
-    for text in documents:
-        assert all(term in text for term in ("assay.composite", "SubScore", "Python-only"))
-        assert all(term in text for term in ("deep import", "TypeScript", "new code"))
+    assert all(term in text for term in ("assay.composite", "SubScore", "Python-only"))
+    assert all(term in text for term in ("deep import", "TypeScript", "new code"))
 
 
 def test_should_map_exactly_two_production_source_trees_to_artifacts() -> None:

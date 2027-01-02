@@ -9,7 +9,7 @@ from assay import compose, parse_request
 
 _VECTOR_PATH = Path("testdata/vectors/composition.json")
 _EXPECTED_IDS = {
-    "northstar_uncapped_weighted",
+    "release_review_weighted",
     "edgereco_recommendation",
     "amlfilter_match_confidence",
     "almamesh_domain_strength_forward_tie",
@@ -51,9 +51,9 @@ def test_should_replay_every_literal_consumer_result_exactly() -> None:
         assert actual == vector["expected"]
 
 
-def test_should_keep_northstar_hard_caps_outside_uncapped_arithmetic() -> None:
-    # Given Northstar's score-only conformance case
-    vector = _by_id()["northstar_uncapped_weighted"]
+def test_should_keep_release_review_hard_caps_outside_uncapped_arithmetic() -> None:
+    # Given the release review's score-only conformance case
+    vector = _by_id()["release_review_weighted"]
     # When its scope metadata is inspected
     # Then the fixture states that policy caps and evidence grading remain external
     assert vector["native_score"] == 92

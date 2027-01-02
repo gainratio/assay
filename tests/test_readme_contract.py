@@ -1,4 +1,4 @@
-"""README contract: plain English first, real output, every technical doc one link away."""
+"""README contract: short, plain English, real output, every doc one link away."""
 
 from __future__ import annotations
 
@@ -13,27 +13,22 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _README = _ROOT / "README.md"
+_ARCHITECTURE = _ROOT / "docs" / "ARCHITECTURE.md"
 _REPO = "https://github.com/gainratio/assay/blob/main/"
 _TRY = "## Try it"
-_SECTIONS = (
-    "## Try it",
-    "## How it works",
-    "## What it does not do",
-    "## When to use something else",
-    "## Install",
-    "## Under the hood (for developers)",
-    "## Develop",
-    "## More detail",
-    "## License",
-)
-_TECHNICAL_DOCS = "**Technical docs:**"
-_MAP_TEXT = "Explore the interactive architecture map"
+_MORE = "## Learn more"
+_ALL_DOCS = "## All the docs"
+_SECTIONS = (_TRY, "## When to use it", "## What it does not do", _MORE)
+_MAX_PROSE_WORDS = 600
+_MAX_MORE_LINKS = 6
+_SAMPLE_SETTINGS = ("method_version", "clamp")
+_MAP_TEXT = "interactive architecture map"
 _MAP_PAGE = "docs/architecture/index.html"
 _MAP_SOURCE = _ROOT / "docs" / "architecture" / "runtime.architecture.json"
 _MAX_TAGLINE = 120
 _MAX_BADGES = 3
 _OUTPUT_CAPTION = "Real output:"
-# Internal vocabulary and hype the owner banned from READMEs, plus the retired template.
+# Words a newcomer would not know, hype, and headings from the retired template.
 _BANNED = (
     "northstar",
     "seam",
@@ -65,8 +60,8 @@ def _lines() -> list[str]:
     return [line for line in _readme().splitlines() if line.strip()]
 
 
-def _section(heading: str) -> str:
-    after = _readme().split(f"\n{heading}\n", maxsplit=1)[1]
+def _section(heading: str, document: Path = _README) -> str:
+    after = document.read_text(encoding="utf-8").split(f"\n{heading}\n", maxsplit=1)[1]
     return after.split("\n## ", maxsplit=1)[0]
 
 
@@ -89,21 +84,11 @@ def test_should_open_with_name_and_one_sentence_equal_to_both_package_descriptio
     assert tagline == project["project"]["description"] == package["description"]
 
 
-def test_should_put_the_fastest_try_line_in_bold_right_under_the_first_sentence() -> None:
-    # Given the third non-blank line
-    try_line = _lines()[2]
-    # Then it is a bold one-line install a stranger can copy
-    assert try_line.startswith("**")
-    assert "`pip install assay-engine`" in try_line
-
-
-def test_should_link_architecture_and_getting_started_before_try_it() -> None:
-    # Given the intro above the first section
-    intro = _readme().split(f"\n{_TRY}\n", maxsplit=1)[0]
-    line = next(line for line in intro.splitlines() if line.startswith(_TECHNICAL_DOCS))
-    # Then the technical-docs line points at the architecture and developer guide
-    assert f"{_REPO}docs/ARCHITECTURE.md" in line
-    assert f"{_REPO}docs/GETTING_STARTED.md" in line
+def test_should_stay_short_enough_to_read_in_one_go() -> None:
+    # Given the README without its code blocks
+    prose = re.sub(r"^```.*?^```$", "", _readme(), flags=re.MULTILINE | re.DOTALL)
+    # Then detail stays in docs/ instead of growing the front page again
+    assert len(prose.split()) <= _MAX_PROSE_WORDS
 
 
 def test_should_keep_the_sections_in_the_standard_order() -> None:
@@ -128,44 +113,52 @@ def test_should_not_use_banned_jargon_outside_code(word: str) -> None:
     assert re.search(rf"\b{re.escape(word)}\b", prose) is None
 
 
-def test_should_link_every_technical_doc_from_more_detail() -> None:
-    # Given the More detail section and the repository's technical documents
-    section = _section("## More detail")
-    documents = (
-        *sorted(path.relative_to(_ROOT).as_posix() for path in (_ROOT / "docs").glob("*.md")),
-        "QUICKSTART.md",
-        "ts/README.md",
-        "CHANGELOG.md",
-        "CONTRIBUTING.md",
-        "SECURITY.md",
-    )
-    # Then each one is linked by its absolute repository URL
-    missing = tuple(doc for doc in documents if f"]({_REPO}{doc})" not in section)
-    assert missing == ()
-    assert "docs/ARCHITECTURE.md" in documents
-    assert "docs/GETTING_STARTED.md" in documents
+def test_should_keep_learn_more_short_and_end_it_with_all_the_docs() -> None:
+    # Given the links in Learn more, above the license line
+    targets = _LINK_TARGET.findall(_section(_MORE).split("\nMIT licensed.", maxsplit=1)[0])
+    # Then there are few enough to read, and the last one leads to the full list
+    assert len(targets) <= _MAX_MORE_LINKS
+    assert targets[-1] == f"{_REPO}docs/ARCHITECTURE.md#all-the-docs"
+
+
+def test_should_link_every_doc_from_the_full_list() -> None:
+    # Given the full list at the end of the architecture page and the repository's documents
+    targets = _LINK_TARGET.findall(_section(_ALL_DOCS, _ARCHITECTURE))
+    linked = {(_ARCHITECTURE.parent / target).resolve() for target in targets}
+    documents = {
+        *(_ROOT / "docs").glob("*.md"),
+        *(_ROOT / name for name in ("README.md", "QUICKSTART.md", "ts/README.md")),
+        *(_ROOT / name for name in ("CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE")),
+    } - {_ARCHITECTURE}
+    # Then no document is missing from it, and every link leads somewhere
+    assert documents - linked == set()
+    assert all(path.exists() for path in linked)
+
+
+def test_should_explain_each_setting_the_sample_has_to_pass() -> None:
+    # Given the prose around the first example
+    section = _section(_TRY)
+    source = _fenced(section, "python")
+    prose = section.replace(source, "")
+    # Then the settings a newcomer can't guess each get a line that starts with their name
+    assert all(f'"{name}"' in source for name in _SAMPLE_SETTINGS)
+    assert all(f"- `{name}` " in prose for name in _SAMPLE_SETTINGS)
 
 
 def test_should_state_the_mit_license_last() -> None:
-    # Given the final section
-    section = _section("## License")
+    # Given the final line
     # Then it names MIT and links the license file
-    assert section.lstrip().startswith("MIT.")
-    assert f"]({_REPO}LICENSE)" in section
-
-
-def test_should_link_getting_started_from_develop() -> None:
-    # Given the Develop section
-    # Then a new developer is pointed at the step-by-step guide
-    assert f"]({_REPO}docs/GETTING_STARTED.md)" in _section("## Develop")
+    assert _lines()[-1] == f"MIT licensed. See [LICENSE]({_REPO}LICENSE)."
 
 
 def test_should_link_the_interactive_architecture_map_and_its_source() -> None:
     # Given every link labelled as the architecture map
-    targets = re.findall(rf"\[{re.escape(_MAP_TEXT)}[^\]]*\]\(([^)\s]+)\)", _readme())
+    targets = re.findall(
+        rf"\[{re.escape(_MAP_TEXT)}\]\(([^)\s]+)\)", _section(_ALL_DOCS, _ARCHITECTURE)
+    )
     # Then it points at the generated page, whose source exists on disk
     assert targets
-    assert all(target.endswith(_MAP_PAGE) for target in targets)
+    assert all(f"docs/{target}" == _MAP_PAGE for target in targets)
     assert (_ROOT / _MAP_PAGE).is_file()
     assert _MAP_SOURCE.is_file()
 

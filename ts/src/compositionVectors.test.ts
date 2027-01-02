@@ -17,7 +17,7 @@ interface CompositionVector {
 }
 
 const EXPECTED_IDS = [
-  "northstar_uncapped_weighted",
+  "release_review_weighted",
   "edgereco_recommendation",
   "amlfilter_match_confidence",
   "almamesh_domain_strength_forward_tie",
@@ -25,8 +25,8 @@ const EXPECTED_IDS = [
 ] as const;
 
 const EXPECTED_HASHES = {
-  northstar_uncapped_weighted:
-    "sha256:0266b1c59c97bacf85dc945685c55bb4386856b525249c7d5663a8edf020ba06",
+  release_review_weighted:
+    "sha256:e1288d6b2d51d07900028dbb64750ab069ba17c1a26146fa282e092caa3945b2",
   edgereco_recommendation:
     "sha256:df9b86d02e3cabea42e98ef18df165f6f8a227f8f144ae430496a43b5fcdc5fb",
   amlfilter_match_confidence:

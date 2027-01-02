@@ -48,7 +48,7 @@ def installed_cli(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def _request_payload() -> str:
     vectors = json.loads(_VECTORS.read_text(encoding="utf-8"))
-    vector = next(item for item in vectors if item["id"] == "northstar_uncapped_weighted")
+    vector = next(item for item in vectors if item["id"] == "release_review_weighted")
     return json.dumps(vector["request"])
 
 
