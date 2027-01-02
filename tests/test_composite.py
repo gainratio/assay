@@ -79,7 +79,7 @@ def test_should_reject_non_increasing_scale() -> None:
     ids=str,
 )
 def test_should_refuse_a_number_that_cannot_be_calculated_with(change: dict[str, float]) -> None:
-    # Given a good sub-score whose value, scale or weight is NaN, infinite, or whose scale is
+    # Given a good sub-score in which one number became NaN or infinite, or whose scale became
     # too wide for a float
     first, *others = _three_subscores()
     # When composited
