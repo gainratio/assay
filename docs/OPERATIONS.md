@@ -103,7 +103,8 @@ prerelease artifacts.
   or infinite. It never counts one as a miss.
 - Missing optional dependencies return a specific extra-missing code.
 - Composition is deterministic for the same validated request and runtime arithmetic.
-- `interval: null` means the inputs were deterministic; it is not a confidence claim.
+- `interval: null` in a result means one of two things: there were no ranges, or they made
+  no difference. It does not mean the score is certain.
 - Application policy failures are outside the engine because policy remains with the
   application.
 

@@ -174,7 +174,7 @@ typed field and binary64 value against the committed oracle, and prints one expl
 ```text
 Release review score: 0.92
 Method: weighted_mean @ release-review.v1
-Interval: null — all inputs are deterministic
+Interval: null — no input has a range
 
 security       19/20  -> 0.950000 × 0.20 = 0.19
 privacy        15/15  -> 1.000000 × 0.15 = 0.15

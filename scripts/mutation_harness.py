@@ -1041,7 +1041,7 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
     ),
     Mutation(
         name="weighted-aggregate-interval-collapses-after-summation",
-        claim="equal aggregate binary64 bounds serialize as a deterministic null interval",
+        claim="equal aggregate binary64 bounds give no interval",
         target="src/assay/weighted_mean.py",
         guard=(
             "tests/test_weighted_mean.py::"
@@ -1751,7 +1751,7 @@ _TS_COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
     ),
     Mutation(
         name="ts-additive-interval-collapses-after-final-clamp",
-        claim="equal final endpoints serialize as a deterministic null interval",
+        claim="equal final endpoints give no interval",
         target=_TS_ADDITIVE,
         runner=_VITEST,
         guard=(

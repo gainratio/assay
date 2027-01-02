@@ -446,7 +446,7 @@ class NativeScale(_ContractModel):
 
 
 class Interval(_ContractModel):
-    """A finite uncertainty interval; deterministic values use ``None``."""
+    """The lowest and the highest a value could be. A value with no range uses ``None``."""
 
     model_config = _MODEL_CONFIG
 
@@ -513,7 +513,10 @@ class ExplainedComponent(_ContractModel):
     operation: _ExplicitOperation
     coefficient: _NonnegativeCoefficient
     contribution: _FiniteNumber
-    contribution_interval: Interval | None
+    contribution_interval: Interval | None = Field(
+        description="How low and how high this contribution could be. "
+        "Null: this input had no range, or its range made no difference."
+    )
 
 
 class Method(_ContractModel):
@@ -616,7 +619,11 @@ class ScoreResult(_ContractModel):
     schema_version: Literal["assay.result/v1"] = Field(default="assay.result/v1", alias="schema")
     method: Method
     score: _FiniteNumber
-    interval: Interval | None = None
+    interval: Interval | None = Field(
+        default=None,
+        description="How low and how high the score could be. "
+        "Null: there were no ranges, or they made no difference.",
+    )
     clamp: _ExplicitClampPolicy | None
     intercept: _FiniteNumber | None
     weight_total: _PositiveWeight | None

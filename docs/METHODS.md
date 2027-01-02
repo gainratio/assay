@@ -1,8 +1,8 @@
 # Assay methods and result contract
 
 This page gives the exact math for the three ways Assay can combine measurements
-(`weighted_mean`, `additive`, and `minimum`), and says what every field in a result means. If you
-give no uncertainty range for your inputs, the result's `interval` is `null`.
+(`weighted_mean`, `additive`, and `minimum`), and says what every field in a result means,
+including [a result without a range](#a-result-without-a-range).
 
 ## Shared request rules
 
@@ -15,8 +15,8 @@ give no uncertainty range for your inputs, the result's `interval` is `null`.
   not be a space. Python and JavaScript disagree about six characters; both languages
   count all six as spaces here.
 - A native scale requires `maximum > minimum` and an explicit direction.
-- An interval requires `low < high` and must contain its point value. A deterministic
-  value uses `interval: null`; a zero-width interval is invalid.
+- An interval requires `low < high` and must contain its point value. A value with
+  no range uses `interval: null`; a zero-width interval is invalid.
 - Request and result parsers reject extra fields. They do not silently discard metadata.
 - Arithmetic follows declaration order using strict finite IEEE-754 binary64 operations.
   Intermediate or final nonfinite values fail rather than being serialized.
@@ -56,7 +56,7 @@ measurement in another request. A result saved by `0.5.0-dev.6` or an earlier ve
 hold the larger number. It still reads, and keeps the number it was saved with.
 
 Weighted-mean intervals propagate through the same monotone normalization and positive
-coefficient. The result interval is `null` when every component interval is `null`.
+coefficient.
 
 ## `additive`
 
@@ -77,8 +77,7 @@ final point and interval to 0–1. `clamp: "reject"` requires the final point an
 to already be inside 0–1. `clamp: null` leaves the finite final value unbounded.
 
 Intervals preserve the declared sign: addition advances low by low and high by high;
-subtraction advances low by high and high by low. Deterministic terms produce
-`interval: null`.
+subtraction advances low by high and high by low.
 
 ## `minimum`
 
@@ -88,8 +87,19 @@ preserve declaration order; IDs are never sorted to break a tie. Each row has
 ID becomes `selected_component_id` and its normalized value becomes `score`.
 
 When intervals exist, result low is the minimum of all normalized lows and result high
-is the minimum of all normalized highs. All-deterministic components produce
-`interval: null`.
+is the minimum of all normalized highs.
+
+## A result without a range
+
+`interval: null` in a result means there were no ranges, or they made no difference. For
+example:
+
+- With `clamp`, a range of 120–180 on a 0–100 scale counts as 1 at both ends.
+- With `minimum`, a range on a component that stays above the lowest one cannot move the
+  score.
+
+So `null` does not mean the score is certain. The result does not keep the ranges you
+gave; the request shows whether there were any.
 
 ## Result fields
 
@@ -99,7 +109,7 @@ is the minimum of all normalized highs. All-deterministic components produce
 | `method.id` | `weighted_mean`, `additive`, or `minimum`. |
 | `method.version` | Stable caller-declared formula provenance. |
 | `score` | Final finite binary64 point value, from 0 to 1. Only `additive` with `clamp: null` can go outside that range. |
-| `interval` | Propagated `{low, high}` bounds, or `null` for deterministic inputs. |
+| `interval` | Propagated `{low, high}` bounds, or `null`: there were no ranges, or they made no difference. |
 | `clamp` | `reject`, `clamp`, or additive-only `null`. |
 | `intercept` | Additive starting value; otherwise `null`. |
 | `weight_total` | Weighted-mean declared weight sum; otherwise `null`. |
@@ -111,7 +121,7 @@ is the minimum of all normalized highs. All-deterministic components produce
 | `operation` | `add` or `subtract`; normalized methods use `add`. |
 | `coefficient` | Effective nonnegative multiplier. |
 | `contribution` | Pre-operation row product; `operation` controls how it changes the additive running total. |
-| `contribution_interval` | Propagated row bounds, or `null`. |
+| `contribution_interval` | Propagated row bounds, or `null`: this input had no range, or its range made no difference. |
 | `inputs_hash` | SHA-256-prefixed, order-preserving request fingerprint. |
 | `selected_component_id` | First limiting minimum row, otherwise `null`. |
 

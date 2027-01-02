@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from assay import cli
+from assay import cli, compose, parse_request
 
 _ROOT = Path(__file__).resolve().parents[1]
 _VECTORS = _ROOT / "testdata" / "vectors" / "composition.json"
@@ -345,7 +345,7 @@ def test_should_replay_and_explain_serialized_score_result(
         "Assay score explanation\n"
         "Method: weighted_mean@release-review.v1\n"
         "Score: 0.92\n"
-        "Interval: deterministic\n"
+        "Interval: none (there were no ranges, or they made no difference)\n"
         "Components:\n"
         "1. security: raw=19.0; normalized=0.95; operation=add; coefficient=0.2; "
         "contribution=0.19\n"
@@ -465,6 +465,54 @@ def test_should_dispatch_explain_through_in_process_entrypoint(
     assert status == 0
     assert captured.err == ""
     assert captured.out.startswith("Assay score explanation\nMethod: weighted_mean@")
+
+
+def _measurement(identifier: str, value: float, low: float, high: float) -> dict[str, object]:
+    return {
+        "id": identifier,
+        "label": identifier,
+        "value": value,
+        "scale": {"minimum": 0, "maximum": 100, "direction": "higher_is_better"},
+        "interval": {"low": low, "high": high} if low < high else None,
+        "weight": 1,
+    }
+
+
+_RANGE_PAST_THE_SCALE = {
+    "method": "weighted_mean",
+    "method_version": "v1",
+    "components": [_measurement("speed", 150, 120, 180)],
+    "clamp": "clamp",
+}
+_RANGE_ON_THE_STRONGER_PART = {
+    "method": "minimum",
+    "method_version": "v1",
+    "components": [_measurement("safety", 10, 10, 10), _measurement("speed", 80, 70, 90)],
+    "clamp": "reject",
+}
+
+
+@pytest.mark.parametrize("request_body", [_RANGE_PAST_THE_SCALE, _RANGE_ON_THE_STRONGER_PART])
+def test_should_not_call_a_score_certain_when_its_range_made_no_difference(
+    request_body: dict[str, object],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    # Given a saved score whose only range could not move it
+    result = tmp_path / "result.json"
+    result.write_text(compose(parse_request(request_body)).model_dump_json(), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["assay", "explain", "--result", str(result)])
+
+    # When it is explained
+    status = cli.main()
+
+    # Then the range line gives both reasons a result can have no range
+    assert status == 0
+    assert (
+        "Interval: none (there were no ranges, or they made no difference)\n"
+        in capfd.readouterr().out
+    )
 
 
 def test_should_translate_in_process_parser_failure_to_static_code(

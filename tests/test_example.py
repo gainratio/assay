@@ -22,7 +22,7 @@ _PNPM_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md", _ROOT / 
 _DEMO_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md")
 _MULTIPLY = "\N{MULTIPLICATION SIGN}"
 _ARCHIVE = "gainratio-assay-0.5.0-dev.6.tgz"
-_ARCHIVE_SHA256 = "7709861d678939d1b1f961f672c02d3edb5ce0757706e80688eaa2c9a15ec18a"
+_ARCHIVE_SHA256 = "c0c6a7237ca460979d932772b12ca4fe9685be2b05ee94def368d56071311883"
 _ARCHIVE_NORMALIZER = _ROOT / "ts" / "scripts" / "normalize-package-archive.mjs"
 _SHELL_BLOCK = re.compile(r"^```bash\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 _ARCHIVE_MEMBERS = (
@@ -58,7 +58,7 @@ _ARCHIVE_MEMBERS = (
 )
 _EXPECTED = f"""Release review score: 0.92
 Method: weighted_mean @ release-review.v1
-Interval: null — all inputs are deterministic
+Interval: null — no input has a range
 
 security       19/20  -> 0.950000 {_MULTIPLY} 0.20 = 0.19
 privacy        15/15  -> 1.000000 {_MULTIPLY} 0.15 = 0.15

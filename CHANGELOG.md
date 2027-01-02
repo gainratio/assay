@@ -25,6 +25,12 @@
   Python accepted a label made only of U+FEFF. Each language now refuses what the other
   already did. TypeScript also read a saved result with `"schema": null`, which Python
   refuses. `testdata/vectors/refusals.json` holds both languages to one list.
+- **A result without a range no longer reads as certain.** `assay explain` printed
+  "Interval: deterministic", and the docs said `interval: null` meant certain inputs. It can
+  also mean that your ranges made no difference: with `clamp`, a range of 120–180 on a
+  0–100 scale counts as 1 at both ends. `assay explain` now prints "Interval: none (there
+  were no ranges, or they made no difference)", and the docs and both field descriptions
+  say the same. Anything that looks for the old text must change. No score changes.
 
 ### Added
 

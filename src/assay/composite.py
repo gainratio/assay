@@ -50,7 +50,7 @@ def left_add(values: Iterable[float], initial: float = 0.0) -> float:
 
 
 def interval_or_none(low: float, high: float) -> Interval | None:
-    """Represent a collapsed propagated interval as deterministic output."""
+    """Give no interval when both ends came out the same."""
     ordered_low = finite_output(min(low, high))
     ordered_high = finite_output(max(low, high))
     return None if ordered_low == ordered_high else Interval(low=ordered_low, high=ordered_high)

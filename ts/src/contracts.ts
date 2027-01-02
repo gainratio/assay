@@ -79,6 +79,10 @@ export interface ExplainedComponent {
   readonly operation: Operation;
   readonly coefficient: number;
   readonly contribution: number;
+  /**
+   * How low and how high this contribution could be.
+   * Null: this input had no range, or its range made no difference.
+   */
   readonly contribution_interval: Interval | null;
 }
 
@@ -86,6 +90,10 @@ export interface ScoreResult {
   readonly schema: "assay.result/v1";
   readonly method: Method;
   readonly score: number;
+  /**
+   * How low and how high the score could be.
+   * Null: there were no ranges, or they made no difference.
+   */
   readonly interval: Interval | null;
   readonly clamp: ClampPolicy | null;
   readonly intercept: number | null;

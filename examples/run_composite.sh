@@ -187,7 +187,7 @@ method = python_result["method"]
 assert isinstance(method, dict)
 print(f"Release review score: {python_result['score']:.2f}")
 print(f"Method: {method['id']} @ {method['version']}")
-print("Interval: null — all inputs are deterministic\n")
+print("Interval: null — no input has a range\n")
 for source, row in zip(components, rows, strict=True):
     ratio = f"{number(row['raw'])}/{number(source['scale']['maximum'])}"
     print(
