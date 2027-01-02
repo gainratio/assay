@@ -166,8 +166,9 @@ function tally(
  *
  * Refuses everything Python's `binary_scores` refuses: lists of different lengths,
  * empty ones, more than a million examples, a label other than 0 or 1, only one class,
- * and a score or threshold that is missing, text, NaN or infinite. One difference: the
- * labels `true` and `false` are refused here, and Python counts them as 1 and 0.
+ * a missing score, and a score or threshold that is null, text, NaN or infinite. A
+ * threshold you leave out is 0.5. One difference: the labels `true` and `false` are
+ * refused here, and Python counts them as 1 and 0.
  */
 export function confusionCounts(
   yTrue: readonly number[],

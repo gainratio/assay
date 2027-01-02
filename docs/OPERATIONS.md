@@ -102,6 +102,7 @@ prerelease artifacts.
 - Invalid requests return no partial score.
 - A calculator refuses a score, cut-off, or relevance gain that is missing, text, `NaN`,
   or infinite. It never counts one as a miss. The npm package did, up to `0.5.0-dev.6`.
+  The one cut-off you can leave out is the classification threshold: it is then 0.5.
 - Missing optional dependencies return a specific extra-missing code.
 - Composition is deterministic for the same validated request and runtime arithmetic.
 - `interval: null` in a result means one of two things: there were no ranges, or they made
