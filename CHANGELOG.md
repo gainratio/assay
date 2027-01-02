@@ -36,6 +36,10 @@
   0.95 there and 0.05 in another program. They now throw `assay.duplicate_field`, the code
   Python gives. `examples/run_composite.sh` read its request with `JSON.parse`, which hides
   the repeat; it now uses `parseRequestJson`.
+- **The quickstart shows a complete `assay measure` request and what it prints.** It named
+  only the `metric` field, and a request without `metric_version` gets just
+  `assay.invalid_request`. The new `examples/spam_filter.json` is that request, and the page
+  lists the fields of the `ranking` and `agreement` calculators too.
 
 ### Added
 

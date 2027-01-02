@@ -50,7 +50,7 @@ The three commands are:
 - `assay compose --request REQUEST [--out RESULT]` checks a request and computes its score.
 - `assay measure --request REQUEST [--out REPORT]` runs one of the optional calculators. The
   request names it: `"metric": "binary"` for yes-or-no classification, `"ranking"`, or
-  `"agreement"`.
+  `"agreement"`. [A complete request](#a-complete-measurement-request) is below.
 - `assay explain --result RESULT [--out TEXT]` reads a saved result, checks that its numbers
   add up, and prints the arithmetic. Except for `additive`, it can't check the raw numbers,
   because the result doesn't keep your ranges.
@@ -58,6 +58,76 @@ The three commands are:
 Without `--out`, the result is printed to the terminal. With `--out`, the file appears only
 once it is complete. Inputs must be ordinary files of at most 1 MiB, and the input and output
 can't be the same file. See [the file rules](docs/OPERATIONS.md#command-line-files).
+
+### A complete measurement request
+
+`examples/spam_filter.json` asks how good a spam filter is, from eight emails:
+
+```json
+{
+  "metric": "binary",
+  "metric_version": "spam-filter.v1",
+  "y_true": [1, 1, 1, 1, 0, 0, 0, 0],
+  "y_score": [0.9, 0.9, 0.9, 0.2, 0.9, 0.2, 0.2, 0.2]
+}
+```
+
+`y_true` holds the right answers: 1 for spam, 0 for not spam. `y_score` holds how sure the filter
+was that each email is spam, from 0 to 1, in the same order. `metric_version` is your own name for
+this way of measuring, and the report repeats it. A score of 0.5 or more counts as spam; add
+`"threshold": 0.8` to move that line.
+
+```bash
+uv run assay measure --request examples/spam_filter.json
+```
+
+It prints this, on one line:
+
+```json
+{
+  "schema": "assay.measurement/v1",
+  "metric": "binary",
+  "metric_version": "spam-filter.v1",
+  "controls": {
+    "threshold": 0.5, "min_samples": 30, "bootstrap_resamples": 9999,
+    "confidence_level": 0.95, "ece_bins": 15, "bootstrap_seed": 12345
+  },
+  "report": {
+    "classification": {
+      "accuracy": 0.75, "precision": 0.75, "recall": 0.75, "f1": 0.75,
+      "pr_auc": 0.6875, "roc_auc": 0.75,
+      "counts": {
+        "true_positives": 3, "false_positives": 1, "true_negatives": 3, "false_negatives": 1
+      },
+      "false_negative_rate": 0.25
+    },
+    "calibration": {
+      "ece": 0.1, "brier": 0.2,
+      "bins": [
+        {"mean_predicted": 0.2, "fraction_positive": 0.25, "count": 4},
+        {"mean_predicted": 0.9, "fraction_positive": 0.75, "count": 4}
+      ]
+    },
+    "accuracy_interval": {
+      "kind": "abstention", "reason": "sample count below floor",
+      "n_samples": 8, "min_samples": 30
+    }
+  }
+}
+```
+
+The filter found three of the four spam emails, so `recall` is 0.75. `accuracy_interval` gives no
+range for the accuracy, because that takes at least 30 emails.
+
+The other two calculators need these fields instead of `y_true` and `y_score`:
+
+- `ranking`, for search results:
+  `"queries": [{"query": "red shoes", "ranked": ["b", "a"], "judgments": [{"doc_id": "a", "gain": 1}]}]`.
+  `ranked` is what the search returned, best first. `judgments` lists the right documents, with a
+  higher `gain` for a better one.
+- `agreement`, for two people who rated the same things:
+  `"scale": ["weak", "strong"]`, from lowest to highest, and
+  `"ratings": [{"item": "1", "rater_a": "weak", "rater_b": "strong"}]`.
 
 ## TypeScript checkout
 
