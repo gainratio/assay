@@ -561,7 +561,8 @@ function decodeJson(input: string): unknown {
   if (typeof input !== "string") fail(ContractCode.INVALID_CONTRACT);
   try {
     return parseStrictJson(input);
-  } catch {
+  } catch (error) {
+    if (error instanceof ContractValidationError) throw error;
     fail(ContractCode.INVALID_CONTRACT);
   }
 }

@@ -31,6 +31,24 @@
       "why": "blank in neither language alone, and still nothing to read",
       "code": "assay.invalid_label",
       "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\u001f \\ufeff\\u0085\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    },
+    {
+      "name": "field_is_repeated",
+      "why": "one program keeps the first copy and another keeps the last",
+      "code": "assay.duplicate_field",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"Price\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null,\"clamp\":\"clamp\"}"
+    },
+    {
+      "name": "measurement_value_is_repeated",
+      "why": "the same file would hold two different prices",
+      "code": "assay.duplicate_field",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"Price\",\"value\":95,\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    },
+    {
+      "name": "repeated_field_is_spelled_with_an_escape",
+      "why": "both names read as value",
+      "code": "assay.duplicate_field",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"Price\",\"value\":95,\"v\\u0061lue\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
     }
   ]
 }

@@ -83,6 +83,7 @@ _TS_MINIMUM = "ts/src/minimum.ts"
 _TS_WEIGHTED = "ts/src/weightedMean.ts"
 _TS_REQUEST_HASH = "ts/src/requestHash.ts"
 _TS_CONTRACTS = "ts/src/contracts.ts"
+_TS_STRICT_JSON = "ts/src/strictJson.ts"
 
 _NODE_VERSION = "v22.13.0"
 _PNPM_VERSION = "11.5.0"
@@ -1784,6 +1785,19 @@ _TS_COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         edit=_replace_once(
             'const PYTHON_SPACES = "\\u001c\\u001d\\u001e\\u001f\\u0085";',
             'const PYTHON_SPACES = "";',
+        ),
+    ),
+    Mutation(
+        name="ts-text-with-a-repeated-field-is-refused",
+        claim="a second copy of a field is refused by name, in a request and in a saved result",
+        target=_TS_STRICT_JSON,
+        runner=_VITEST,
+        guard=(
+            "src/refusalVectors.test.ts::refuses measurement_value_is_repeated",
+            "src/savedResults.test.ts::refuses a saved result with a second score put in front",
+        ),
+        edit=_delete_throw(
+            "        throw new ContractValidationError(ContractCode.DUPLICATE_FIELD);"
         ),
     ),
     Mutation(

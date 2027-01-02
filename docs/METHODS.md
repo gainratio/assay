@@ -18,6 +18,9 @@ including [a result without a range](#a-result-without-a-range).
 - An interval requires `low < high` and must contain its point value. A value with
   no range uses `interval: null`; a zero-width interval is invalid.
 - Request and result parsers reject extra fields. They do not silently discard metadata.
+- A field that appears twice is refused when the parser gets the text itself, through
+  `parse_request_json` in Python or `parseRequestJson` in TypeScript. `json.loads` and
+  `JSON.parse` keep the last copy and say nothing.
 - Arithmetic follows declaration order using strict finite IEEE-754 binary64 operations.
   Intermediate or final nonfinite values fail rather than being serialized.
 

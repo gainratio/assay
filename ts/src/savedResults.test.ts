@@ -33,6 +33,14 @@ describe("results saved by published versions", () => {
     expect(JSON.stringify(result)).toBe(JSON.stringify(JSON.parse(text)));
   });
 
+  it("refuses a saved result with a second score put in front", () => {
+    const doctored = saved(RANGED).replace('"score":', '"score":0.05,"score":');
+
+    expect(() => parseScoreResultJson(doctored)).toThrow(
+      "assay.duplicate_field",
+    );
+  });
+
   it("reads what today's version writes for the same request", () => {
     expect(parseScoreResult(withTop(1, 1))).toMatchObject({
       score: 1,

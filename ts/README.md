@@ -69,6 +69,11 @@ or `minimum`. See the repository's
 [method reference](https://github.com/gainratio/assay/blob/main/docs/METHODS.md) for every
 request rule and result field.
 
+When the request is text, such as a file, call `parseRequestJson(text)`. If a field appears
+twice, `JSON.parse` keeps the last copy and says nothing. `parseRequestJson()` throws
+`assay.duplicate_field`, as Python does. Read a saved result the same way, with
+`parseScoreResultJson(text)`.
+
 ## Parity boundary
 
 The shared vectors require Python and TypeScript to agree on typed field/value

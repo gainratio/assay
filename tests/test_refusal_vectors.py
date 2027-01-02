@@ -20,7 +20,7 @@ _SCALE = NativeScale(minimum=0, maximum=1, direction="higher_is_better")
 
 @pytest.mark.parametrize("case", _VECTORS["requests"], ids=lambda case: case["name"])
 def test_should_refuse_the_request_with_the_shared_code(case: dict[str, str]) -> None:
-    # Given a request that one language used to score
+    # Given a request that neither language may score
     # When it is read from text
     with pytest.raises(ContractValidationError) as caught:
         parse_request_json(case["request"])

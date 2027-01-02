@@ -88,10 +88,10 @@ run_step node-package-install "$NODE22" "$NPM_JS" install --prefix "$NODE_APP" \
   --ignore-scripts --no-audit --no-fund "${TARBALLS[0]}"
 cat >"$NODE_APP/compose.mjs" <<'JAVASCRIPT'
 import { readFileSync, writeFileSync } from "node:fs";
-import { compose, parseRequest } from "@gainratio/assay";
+import { compose, parseRequestJson } from "@gainratio/assay";
 
 const [requestPath, resultPath] = process.argv.slice(2);
-const request = parseRequest(JSON.parse(readFileSync(requestPath, "utf8")));
+const request = parseRequestJson(readFileSync(requestPath, "utf8"));
 const result = compose(request);
 writeFileSync(resultPath, `${JSON.stringify(result)}\n`, "utf8");
 JAVASCRIPT

@@ -31,6 +31,11 @@
   0–100 scale counts as 1 at both ends. `assay explain` now prints "Interval: none (there
   were no ranges, or they made no difference)", and the docs and both field descriptions
   say the same. Anything that looks for the old text must change. No score changes.
+- **TypeScript says when a field appears twice.** In the published `0.5.0-dev.6`,
+  `parseRequestJson` and `parseScoreResultJson` kept the last copy. A saved score could read
+  0.95 there and 0.05 in another program. They now throw `assay.duplicate_field`, the code
+  Python gives. `examples/run_composite.sh` read its request with `JSON.parse`, which hides
+  the repeat; it now uses `parseRequestJson`.
 
 ### Added
 

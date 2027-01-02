@@ -106,6 +106,9 @@ const request = parseRequest({
 console.log(compose(request).score);
 ```
 
+If the request is a file, pass its text to `parseRequestJson()` instead. It refuses a field
+that appears twice, where `JSON.parse` keeps the last copy and says nothing.
+
 ## Run all the checks
 
 First [set up the tools](docs/GETTING_STARTED.md#2-clone-and-install), because the Python tests also

@@ -15,7 +15,7 @@ WORKFLOW_ROOT = ROOT / ".github/workflows"
 PINNED_USE = re.compile(
     r"\s*(?:- )?uses: [\w.-]+/[\w.-]+(?:/[\w./-]+)?@[0-9a-f]{40} # v\d+\.\d+\.\d+"
 )
-EXPECTED_NPM_SHA256 = "c0c6a7237ca460979d932772b12ca4fe9685be2b05ee94def368d56071311883"
+EXPECTED_NPM_SHA256 = "d9e66195a8b35ecd046c206f56fb101c21255dc645bf273dbf733e21691af61f"
 
 
 def _node_environment() -> dict[str, str]:
