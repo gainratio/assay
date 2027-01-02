@@ -20,9 +20,10 @@ An application that obtains inputs remotely or sends results elsewhere owns that
 ## Data sensitivity and retention
 
 `ScoreResult.components` deliberately retains each raw value so another reader can
-replay the arithmetic. Labels, identifiers, raw measurements, intervals, and the
-derived request fingerprint may therefore be sensitive. Minimize inputs before calling
-Assay and do not place secrets or unnecessary personal data in a request.
+follow the arithmetic. A result also holds your identifiers, the effect of each
+uncertainty range, and the request's fingerprint. Labels and scales are only in the
+request. Any of these may be sensitive. Minimize inputs before calling Assay and do not
+place secrets or unnecessary personal data in a request.
 
 The libraries set no retention clock because they have no hidden store. The caller must
 choose retention, access, deletion, backup, and logging rules for requests and results.

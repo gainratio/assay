@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import assay
-from assay import cli
+from assay import cli, compose, parse_request
 from assay.composite import SubScore, composite
 from assay.measurement import measure, parse_measurement_json
 
@@ -22,6 +22,10 @@ _QUICKSTART = _ROOT / "QUICKSTART.md"
 _ARCHITECTURE = _ROOT / "docs" / "ARCHITECTURE.md"
 _METHODS = _ROOT / "docs" / "METHODS.md"
 _MEASURE = "### A complete measurement request\n"
+_LEFT_OUT = (
+    "It does not keep your labels or scales, and it shows an uncertainty range only by its "
+    "effect on the score."
+)
 _PUBLIC_DOCS = (
     _README,
     _QUICKSTART,
@@ -220,6 +224,26 @@ def test_should_define_all_methods_and_result_fields() -> None:
     assert all(f"`{field}`" in methods for field in _FIELDS)
     assert "(value - minimum) / (maximum - minimum)" in methods
     assert "(maximum - value) / (maximum - minimum)" in methods
+
+
+def test_should_say_which_parts_of_a_request_a_result_leaves_out() -> None:
+    # Given a measurement whose label, scale and uncertainty range are easy to recognise
+    battery = {
+        "id": "battery",
+        "label": "Battery life",
+        "value": 10.5,
+        "scale": {"minimum": 2.25, "maximum": 22.75, "direction": "higher_is_better"},
+        "interval": {"low": 9.125, "high": 11.875},
+        "weight": 1,
+    }
+    request = {"method": "weighted_mean", "method_version": "v1", "components": [battery]}
+    # When its result is saved
+    saved = compose(parse_request({**request, "clamp": "reject"})).model_dump_json()
+    # Then the raw number and the range's effect are there, the rest is not, and the page says so
+    assert '"raw":10.5' in saved
+    assert '"contribution_interval":{' in saved
+    assert not [part for part in ("Battery life", "22.75", "9.125") if part in saved]
+    assert _LEFT_OUT in " ".join(_read(_ARCHITECTURE).split())
 
 
 def test_should_document_legacy_python_composite_as_nonportable_compatibility() -> None:

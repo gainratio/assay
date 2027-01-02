@@ -53,7 +53,7 @@ The three commands are:
   `"agreement"`. [A complete request](#a-complete-measurement-request) is below.
 - `assay explain --result RESULT [--out TEXT]` reads a saved result, checks that its numbers
   add up, and prints the arithmetic. Except for `additive`, it can't check the raw numbers,
-  because the result doesn't keep your ranges.
+  because the result doesn't keep your scales.
 
 Without `--out`, the result is printed to the terminal. With `--out`, the file appears only
 once it is complete. Inputs must be ordinary files of at most 1 MiB, and the input and output

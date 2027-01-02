@@ -40,6 +40,9 @@
   only the `metric` field, and a request without `metric_version` gets just
   `assay.invalid_request`. The new `examples/spam_filter.json` is that request, and the page
   lists the fields of the `ranking` and `agreement` calculators too.
+- **The docs no longer say that a result keeps every input.** It keeps every raw number and
+  every step from there to the score, but not your labels or scales. Save the request too if
+  you may need to work out the score again.
 
 ### Added
 
