@@ -24,7 +24,7 @@ import assay_dagger.main as dagger_module  # noqa: E402
 from assay_dagger.main import Assay  # noqa: E402
 from scripts.release_epoch import source_date_epoch  # noqa: E402
 
-FOUNDATION_SHA = "8420264d5560b0817579d9c5323ae3a69ce4558d"
+FOUNDATION_SHA = "03e7c5cb184e3b91fafa1ee65b87e4e0da3df185"
 #: The repository's home since the gainratio org move.
 REPOSITORY = "gainratio/assay"
 #: The pre-move owner, still accepted until the move finishes; nothing else is.
