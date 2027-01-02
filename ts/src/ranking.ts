@@ -48,6 +48,16 @@ import { MAX_ITEMS, MAX_RANKING_K, MAX_RELEVANCE_GAIN } from "./limits.js";
 export type Judgments = Readonly<Record<string, number>>;
 
 /**
+ * A document id is text. As a key, a missing id would read "undefined" and the number 1
+ * would read "1", and either could give a score where Python refuses.
+ */
+function requireDocumentId(docId: unknown): void {
+  if (typeof docId !== "string") {
+    throw new InvalidRankingRequest("every document id must be text");
+  }
+}
+
+/**
  * A relevant *set* as judgments: every listed document gets gain 1.
  *
  * The accumulator has a **null prototype**, and that is load-bearing rather than
@@ -62,6 +72,7 @@ export type Judgments = Readonly<Record<string, number>>;
 export function binaryJudgments(docIds: Iterable<string>): Judgments {
   const judgments: Record<string, number> = Object.create(null);
   for (const docId of docIds) {
+    requireDocumentId(docId);
     judgments[docId] = 1;
   }
   return judgments;
@@ -86,20 +97,6 @@ function requirePositiveK(k: number): void {
   }
 }
 
-/**
- * A document id is text. `Object.hasOwn(relevant, 1)` finds the key "1", so the number 1
- * would be a hit here and a refusal in Python.
- *
- * `for...of` and not `every`, which skips a hole in the list. A hole is a missing id.
- */
-function requireDocumentIds(ranked: readonly string[]): void {
-  for (const doc of ranked) {
-    if (typeof doc !== "string") {
-      throw new InvalidRankingRequest("every document id must be text");
-    }
-  }
-}
-
 function requireRanked(ranked: readonly string[]): void {
   if (ranked.length === 0) {
     throw new InvalidRankingRequest(
@@ -109,7 +106,8 @@ function requireRanked(ranked: readonly string[]): void {
   if (ranked.length > MAX_ITEMS) {
     throw new InvalidRankingRequest(`more than ${MAX_ITEMS} ranked documents`);
   }
-  requireDocumentIds(ranked);
+  // `for...of` and not `forEach`, which skips a hole in the list. A hole is a missing id.
+  for (const docId of ranked) requireDocumentId(docId);
   if (new Set(ranked).size !== ranked.length) {
     throw new InvalidRankingRequest(
       "ranked list holds the same document id twice",

@@ -114,18 +114,20 @@ class RankingReport(BaseModel):
     ndcg_interval: Estimate
 
 
+def _require_text(doc_ids: Iterable[object]) -> None:
+    if not all(isinstance(doc, str) for doc in doc_ids):
+        raise InvalidRankingRequest
+
+
 def binary_judgments(doc_ids: Iterable[str]) -> dict[str, float]:
     """A relevant *set* as judgments: every listed document gets gain 1.0."""
-    return dict.fromkeys(doc_ids, 1.0)
+    ids = tuple(doc_ids)
+    _require_text(ids)
+    return dict.fromkeys(ids, 1.0)
 
 
 def _require_positive_k(k: int) -> None:
     if isinstance(k, bool) or not isinstance(k, int) or not 0 < k <= MAX_RANKING_K:
-        raise InvalidRankingRequest
-
-
-def _require_text(doc_ids: Iterable[object]) -> None:
-    if not all(isinstance(doc, str) for doc in doc_ids):
         raise InvalidRankingRequest
 
 

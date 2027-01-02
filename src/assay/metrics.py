@@ -127,8 +127,7 @@ def _require_binary_labels(y_true: Sequence[int]) -> None:
     every row whose label falls outside that pinning, so a stray 2 would vanish from the
     counts and the four cells would come back looking perfectly healthy, computed over
     fewer examples than the caller handed in."""
-    outside = set(y_true) - set(_BINARY_LABELS)
-    if outside:
+    if not all(label in _BINARY_LABELS for label in y_true):
         raise InvalidScoreRequest
 
 

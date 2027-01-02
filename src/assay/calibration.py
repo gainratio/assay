@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import SupportsInt, cast
 
+from assay._numbers import is_finite
 from assay._optional import call_dependency, dependency_failed, load_callable
 from assay.errors import InvalidScoreRequest
 from assay.limits import MAX_CALIBRATION_BINS, MAX_ITEMS
@@ -50,12 +51,12 @@ def _validate_bin_count(n_bins: int) -> None:
 
 
 def _validate_labels(y_true: Sequence[int]) -> None:
-    if set(y_true) - {0, 1}:
+    if not all(label in (0, 1) for label in y_true):
         raise InvalidScoreRequest
 
 
 def _validate_scores(y_score: Sequence[float]) -> None:
-    if not all(math.isfinite(score) and 0.0 <= score <= 1.0 for score in y_score):
+    if not all(is_finite(score) and 0.0 <= score <= 1.0 for score in y_score):
         raise InvalidScoreRequest
 
 

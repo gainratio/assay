@@ -475,8 +475,9 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         target=_METRICS,
         guard=("tests/test_metrics.py::test_should_refuse_a_label_outside_zero_and_one",),
         edit=_replace_once(
-            "    if outside:\n        raise InvalidScoreRequest",
-            "    if outside:\n        pass",
+            "    if not all(label in _BINARY_LABELS for label in y_true):\n"
+            "        raise InvalidScoreRequest",
+            "    if not all(label in _BINARY_LABELS for label in y_true):\n        pass",
         ),
     ),
     Mutation(
@@ -905,8 +906,19 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "refuses the reciprocal rank",
         ),
         edit=_delete_throw(
-            '      throw new InvalidRankingRequest("every document id must be text");'
+            '    throw new InvalidRankingRequest("every document id must be text");'
         ),
+    ),
+    Mutation(
+        name="ts-judgments-refuse-a-missing-id",
+        claim="a right answer without an id is refused, not counted as a document nobody found",
+        target=_TS_RANKING,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector relevant_list_holds_a_missing_id: "
+            "refuses the reciprocal rank",
+        ),
+        edit=_replace_once("    requireDocumentId(docId);\n    judgments", "    judgments"),
     ),
     Mutation(
         name="ts-item-limit-matches-python",
@@ -992,8 +1004,8 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
-        name="documented-metric-vector-count-is-49",
-        claim="the documented 9 ranking + 18 ranking-refusal + 6 classification + 16 "
+        name="documented-metric-vector-count-is-53",
+        claim="the documented 9 ranking + 21 ranking-refusal + 6 classification + 17 "
         "classification-refusal shared metric cases are all still shipped",
         target=_METRIC_VECTORS,
         guard=(

@@ -10,10 +10,11 @@
   `NaN` for every score it came out as 0, which looks like a model that finds nothing. They
   now throw `InvalidScoreRequest`, as Python already did. They also refuse a threshold that
   is not a number and more than 1,000,000 scores, and `ratesFromCounts` refuses a tally
-  with a missing count. The ranking calculators refuse a document id that is not text, and
-  the sizes Python refuses. In Python, a missing or text value now raises the same coded
-  error; it used to raise a bare `TypeError`. 24 new shared cases hold both languages to
-  this.
+  with a missing count. The ranking calculators refuse the sizes Python refuses, and a
+  document id that is not text. `binaryJudgments` turned a missing id into a document called
+  "undefined", and recall came out too low. In Python, a missing or text value now raises
+  the same coded error; it used to raise a bare `TypeError`. 28 new shared cases hold both
+  languages to this.
 - **Python's ranking calculators tell every document apart.** They handed your document
   ids to trec_eval, which is C code. It cut an id at a NUL character, so `"a\0b"` and
   `"a\0c"` counted as one document and a miss came out as a hit. An id holding half a

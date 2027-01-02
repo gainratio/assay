@@ -18,7 +18,8 @@
     "",
     "JSON cannot hold NaN or Infinity, so a case writes {\"$number\": \"NaN\"} and both",
     "replays read that as the number. A refusal case has a threshold only when it is about",
-    "the threshold; the others use the default. 'limits' holds the largest sizes both",
+    "the threshold; the others use the default. A 'relevant' that is a list holds ids",
+    "without gains, for binary_judgments and binaryJudgments. 'limits' holds the largest sizes both",
     "languages accept: each replay builds a request exactly at a limit and one past it."
   ],
   "limits": {
@@ -286,6 +287,30 @@
       "code": "assay.invalid_ranking_request"
     },
     {
+      "name": "relevant_list_holds_a_missing_id",
+      "why": "one right answer came without an id. JavaScript made it a document called 'null', so finding the only real one gave a recall of 0.5",
+      "relevant": ["d1", null],
+      "ranked": ["d1"],
+      "k": 1,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevant_list_holds_a_number",
+      "why": "a document id is text. JavaScript would turn the number 1 into the id '1' and report a hit Python refuses",
+      "relevant": [1],
+      "ranked": ["1"],
+      "k": 1,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
+      "name": "relevant_list_holds_a_list",
+      "why": "a list is not a document id. Python used to stop with a bare TypeError",
+      "relevant": [["d1"]],
+      "ranked": ["d1"],
+      "k": 1,
+      "code": "assay.invalid_ranking_request"
+    },
+    {
       "name": "no_document_is_judged_relevant",
       "why": "recall has no denominator. Returning 0.0 would blame the ranker for missing JUDGMENTS -- a different failure with a different fix.",
       "relevant": { "d1": 0, "d2": 0 },
@@ -443,6 +468,13 @@
       "name": "label_is_missing",
       "why": "an example nobody labelled cannot be right or wrong",
       "y_true": [1, 1, 0, null],
+      "y_score": [0.9, 0.8, 0.2, 0.1],
+      "code": "assay.invalid_request"
+    },
+    {
+      "name": "label_is_a_list",
+      "why": "a list is neither 0 nor 1. Python used to stop with a bare TypeError",
+      "y_true": [1, 1, 0, [0]],
       "y_score": [0.9, 0.8, 0.2, 0.1],
       "code": "assay.invalid_request"
     },

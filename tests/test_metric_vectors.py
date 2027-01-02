@@ -66,6 +66,12 @@ def _approx(value: float) -> object:
     return pytest.approx(value, abs=_TOL, rel=_TOL)
 
 
+def _judgments(case: dict) -> dict[str, float]:
+    """A list in a vector holds ids without gains."""
+    relevant = case["relevant"]
+    return binary_judgments(relevant) if isinstance(relevant, list) else relevant
+
+
 def _raised_code(case: dict, call: object) -> str:
     """Run a refusing call and return the coded error it raised."""
     with pytest.raises(AssayError) as caught:
@@ -93,10 +99,9 @@ def test_ranking_refusal_vector_refuses_with_the_shared_code(
     case: dict, metric: Callable[..., float]
 ) -> None:
     # Given a shared vector describing an input that must be refused
-    relevant, ranked, k = case["relevant"], case["ranked"], case["k"]
     # When the Python face is asked to score it
     # Then it refuses with the same coded error the TypeScript face raises
-    _raised_code(case, lambda: metric(relevant, ranked, k))
+    _raised_code(case, lambda: metric(_judgments(case), case["ranked"], case["k"]))
 
 
 @pytest.mark.parametrize("metric", [mrr, average_precision])
@@ -107,7 +112,7 @@ def test_ranking_refusal_vector_refuses_metrics_without_a_cut_off(
     # Given a refused ranked list or judgment, whatever the cut-off is
     # When a metric that reads the whole list is asked to score it
     # Then it refuses with the same code
-    _raised_code(case, lambda: metric(case["relevant"], case["ranked"]))
+    _raised_code(case, lambda: metric(_judgments(case), case["ranked"]))
 
 
 def test_ranking_scores_a_request_exactly_at_every_limit() -> None:

@@ -46,7 +46,8 @@ interface RankingCase {
 
 interface RankingRefusal {
   name: string;
-  relevant: Judgments;
+  /** A list holds ids without gains. */
+  relevant: Judgments | string[];
   ranked: string[];
   k: number;
   code: string;
@@ -171,11 +172,15 @@ describe("ranking vectors replay Python's trec_eval answers", () => {
   }
 });
 
+function judgments({ relevant }: RankingRefusal): Judgments {
+  return Array.isArray(relevant) ? binaryJudgments(relevant) : relevant;
+}
+
 describe("ranking refusal vectors refuse with the shared code", () => {
   for (const v of vectors.ranking_refusals) {
     it(`vector ${v.name}: refuses with ${v.code}`, () => {
       for (const metric of [precisionAtK, recallAtK, f1AtK]) {
-        expectCode(() => metric(v.relevant, v.ranked, v.k), v.code, v.name);
+        expectCode(() => metric(judgments(v), v.ranked, v.k), v.code, v.name);
       }
     });
   }
@@ -184,7 +189,7 @@ describe("ranking refusal vectors refuse with the shared code", () => {
   for (const v of vectors.ranking_refusals) {
     if (v.name.startsWith("k_is_")) continue;
     it(`vector ${v.name}: refuses the reciprocal rank`, () => {
-      expectCode(() => mrr(v.relevant, v.ranked), v.code, v.name);
+      expectCode(() => mrr(judgments(v), v.ranked), v.code, v.name);
     });
   }
 });
