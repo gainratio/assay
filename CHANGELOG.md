@@ -31,6 +31,8 @@
   that score as a 0–1 measurement was then refused. The score and both ends of its range
   now stop at 1. No other score and no `inputs_hash` changes. Results saved by older
   versions still read, with the number they hold; `testdata/saved-results/` keeps real ones.
+  Older versions refuse a score that stopped at 1, so update the programs that read results
+  before the ones that save them.
 - **Python and TypeScript now refuse the same requests.** TypeScript scored `"intercept":
   null` as if it were 0, and accepted a label made only of U+001C to U+001F or U+0085.
   Python accepted a label made only of U+FEFF. Each language now refuses what the other

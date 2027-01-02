@@ -20,7 +20,8 @@ including [a result without a range](#a-result-without-a-range).
 - Request and result parsers reject extra fields. They do not silently discard metadata.
 - A field that appears twice is refused when the parser gets the text itself, through
   `parse_request_json` in Python or `parseRequestJson` in TypeScript. `json.loads` and
-  `JSON.parse` keep the last copy and say nothing.
+  `JSON.parse` keep the last copy and say nothing, and so does the npm package up to
+  `0.5.0-dev.6`.
 - Arithmetic follows declaration order using strict finite IEEE-754 binary64 operations.
   Intermediate or final nonfinite values fail rather than being serialized.
 
@@ -56,7 +57,9 @@ score        = contribution[0] + contribution[1] + ...   # stops at 1
 Rounding can carry the sum of a perfect score just past 1, to `1.0000000000000002`. The
 score and both ends of the result interval stop at 1, so one score can be a 0–1
 measurement in another request. A result saved by `0.5.0-dev.6` or an earlier version can
-hold the larger number. It still reads, and keeps the number it was saved with.
+hold the larger number. It still reads, and keeps the number it was saved with. Those
+versions refuse a score that stopped at 1, with `assay.invalid_result`, so update the
+programs that read results before the ones that save them.
 
 Weighted-mean intervals propagate through the same monotone normalization and positive
 coefficient.
