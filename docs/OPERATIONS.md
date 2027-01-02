@@ -73,8 +73,8 @@ composition:
 | relevance gain | 1,000,000 |
 | bootstrap seed | 2^63 - 1 |
 
-The TypeScript calculators have the same limits on items, ranking depth, and relevance
-gain. Anything larger is refused in both languages.
+From the release after `0.5.0-dev.6`, the TypeScript calculators have the same limits on
+items, ranking depth, and relevance gain. Anything larger is refused in both languages.
 
 Defaults are 30 minimum samples, 9,999 bootstrap resamples, 0.95 confidence, 15
 calibration bins, seed 12,345, and ranking depth 10. Controls may be supplied in a typed
@@ -98,11 +98,13 @@ prerelease artifacts.
 
 ## Failure model
 
-- Boundary failures use stable `assay.*` codes and omit caller values.
+- Boundary failures use stable `assay.*` codes and omit caller values. Up to
+  `0.5.0-dev.6`, some messages in the npm package repeat one.
 - Invalid requests return no partial score.
-- A calculator refuses a score, cut-off, or relevance gain that is missing, text, `NaN`,
-  or infinite. It never counts one as a miss. The npm package did, up to `0.5.0-dev.6`.
-  The one cut-off you can leave out is the classification threshold: it is then 0.5.
+- A calculator refuses a score, cut-off, or relevance gain that is `null`, text, `NaN`, or
+  infinite. It never counts one as a miss. The npm package did, up to `0.5.0-dev.6`.
+- A request for `assay measure` has to hold every score. It can leave out the other three:
+  `threshold` is then 0.5, `k` is 10, and a judgment's `gain` is 1.
 - Missing optional dependencies return a specific extra-missing code.
 - Composition is deterministic for the same validated request and runtime arithmetic.
 - `interval: null` in a result means one of two things: there were no ranges, or they made

@@ -885,6 +885,17 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="ts-metrics-error-does-not-repeat-the-threshold",
+        claim="an error names the rule, never a value the caller passed",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metrics.test.ts::does not repeat the caller's cut-off in the error",),
+        edit=_replace_once(
+            '"the threshold must be a finite number"',
+            "`the threshold must be a finite number, got ${threshold}`",
+        ),
+    ),
+    Mutation(
         name="ts-metrics-null-is-not-the-default-threshold",
         claim="a caller who passes null as the cut-off is refused, not given the default",
         target=_TS_METRICS,

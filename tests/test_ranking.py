@@ -291,6 +291,14 @@ def test_should_refuse_a_fractional_relevance_gain() -> None:
     assert ndcg_at_k({"a": 2.0, "b": 1.0}, ("a", "b"), 2) == pytest.approx(1.0)
 
 
+def test_should_refuse_a_depth_written_as_a_decimal() -> None:
+    # Given a depth of 2.0, which JavaScript cannot tell from 2
+    # When a metric is taken
+    # Then it refuses. docs/METHODS.md names this difference
+    with pytest.raises(InvalidRankingRequest):
+        precision_at_k({"a": 1.0}, ("a", "b"), 2.0)
+
+
 @pytest.mark.parametrize("gain", [math.nan, math.inf, -math.inf])
 def test_should_refuse_nonfinite_relevance_gain_without_echoing_id(gain: float) -> None:
     # Given a caller-owned identifier attached to a non-finite grade

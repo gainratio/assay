@@ -234,6 +234,19 @@ describe("refusals", () => {
     );
   });
 
+  it("refuses to count a single class or the labels true and false", () => {
+    // Given input that Python's `confusion_counts` does count
+    const answers = [true, false] as unknown as number[];
+    // When it is counted here
+    // Then it is refused. docs/METHODS.md names both differences
+    expect(() => confusionCounts([1, 1], [0.9, 0.1])).toThrow(
+      InvalidScoreRequest,
+    );
+    expect(() => confusionCounts(answers, [0.9, 0.1])).toThrow(
+      InvalidScoreRequest,
+    );
+  });
+
   it("refuses a label that is not 0 or 1", () => {
     // Given a multiclass target
     // When scored
@@ -245,9 +258,12 @@ describe("refusals", () => {
     expect(() => binaryRates([0, -1], [0.1, 0.6])).toThrow(InvalidScoreRequest);
   });
 
-  it("does not repeat the caller's label in the error", () => {
-    // Given a label of 37, which could be private
-    const call = () => binaryRates([1, 37], [0.1, 0.2]);
+  const textCutOff = { threshold: "37" as unknown as number };
+  it.each([
+    ["label", () => binaryRates([1, 37], [0.1, 0.2])],
+    ["cut-off", () => binaryRates([1, 0], [0.1, 0.2], textCutOff)],
+  ])("does not repeat the caller's %s in the error", (_what, call) => {
+    // Given a bad request with 37 in it, which could be private
     // When it is refused
     // Then the error, which an app may log, names the rule and not the value
     expect(call).toThrow(InvalidScoreRequest);

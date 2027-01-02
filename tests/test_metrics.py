@@ -121,6 +121,13 @@ def test_should_refuse_a_label_that_is_not_zero_or_one_in_every_calculator(
         calculator([1, 0, label], [0.9, 0.1, 0.5])
 
 
+def test_should_count_the_labels_true_and_false_as_one_and_zero() -> None:
+    # Given right answers written as True and False, which TypeScript refuses
+    # When they are counted
+    # Then they count as 1 and 0. docs/METHODS.md names this difference
+    assert confusion_counts([True, False], [0.9, 0.1]) == confusion_counts([1, 0], [0.9, 0.1])
+
+
 @pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, 10**400, Decimal("sNaN")])
 def test_should_refuse_nonfinite_classification_numbers(bad: float) -> None:
     # Given a score or threshold that is not finite, is too large for a float, or is the

@@ -426,6 +426,22 @@ def test_should_dispatch_compose_through_in_process_entrypoint(
     assert json.loads(captured.out)["score"] == 0.92
 
 
+def test_should_compose_a_request_file_that_starts_with_a_byte_order_mark(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    # Given a good request, saved with the mark that some Windows programs add
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps(_release_review_request()), encoding="utf-8-sig")
+    monkeypatch.setattr("sys.argv", ["assay", "compose", "--request", str(request)])
+
+    # When it is composed
+    status = cli.main()
+
+    # Then the mark is skipped, as docs/METHODS.md says
+    assert status == 0
+    assert json.loads(capfd.readouterr().out)["inputs_hash"] == _EXPECTED_HASH
+
+
 def test_should_dispatch_measure_through_in_process_entrypoint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:

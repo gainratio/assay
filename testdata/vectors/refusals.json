@@ -49,6 +49,12 @@
       "why": "both names read as value",
       "code": "assay.duplicate_field",
       "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"Price\",\"value\":95,\"v\\u0061lue\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    },
+    {
+      "name": "text_starts_with_a_byte_order_mark",
+      "why": "the mark belongs to the bytes of a file, where assay compose skips it; text has none",
+      "code": "assay.invalid_contract",
+      "request": "\ufeff{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"Price\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
     }
   ]
 }

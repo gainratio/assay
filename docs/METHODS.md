@@ -12,8 +12,8 @@ including [a result without a range](#a-result-without-a-range).
   letter and continuing with lowercase letters, digits, or single `.`, `_`, or `-`
   separators. IDs must be unique within a request.
 - Labels are Unicode-scalar text of at most 256 characters, and at least one of them must
-  not be a space. Python and JavaScript disagree about six characters; both languages
-  count all six as spaces here.
+  not be a space. Python and JavaScript disagree about six characters. From the release
+  after `0.5.0-dev.6`, both languages count all six as spaces here.
 - A native scale requires `maximum > minimum` and an explicit direction.
 - An interval requires `low < high` and must contain its point value. A value with
   no range uses `interval: null`; a zero-width interval is invalid.
@@ -54,11 +54,12 @@ contribution = normalized × coefficient
 score        = contribution[0] + contribution[1] + ...   # stops at 1
 ```
 
-Rounding can carry the sum of a perfect score just past 1, to `1.0000000000000002`. The
-score and both ends of the result interval stop at 1, so one score can be a 0–1
-measurement in another request. Rounding can also leave a perfect score just below 1, and
-that number is kept: six equal weights give `0.9999999999999999`. To see whether a score
-is perfect, compare it with a number slightly below 1, not with 1 itself.
+Rounding can carry the sum of a perfect score just past 1, to `1.0000000000000002`. From
+the release after `0.5.0-dev.6`, the score and both ends of the result interval stop at 1,
+so one score can be a 0–1 measurement in another request. Rounding can also leave a
+perfect score just below 1, and that number is kept: six equal weights give
+`0.9999999999999999`. To see whether a score is perfect, compare it with a number slightly
+below 1, not with 1 itself.
 
 A result saved by `0.5.0-dev.6` or an earlier version can hold `1.0000000000000002`. It
 still reads, and keeps the number it was saved with. Those versions refuse a score that
@@ -70,10 +71,11 @@ coefficient.
 
 ## `additive`
 
-Do not normalize additive terms. Start at the finite `intercept` (`0` when you leave it
-out; `null` is refused), compute each pre-operation `contribution` as `raw × coefficient`,
-and apply its explicit `add` or `subtract` operation from left to right. Coefficients must
-be nonnegative; subtraction is represented only by the operation, never by a negative
+Do not normalize additive terms. Start at the finite `intercept`, which is `0` when you
+leave it out. `null` is refused, in the npm package from the release after `0.5.0-dev.6`.
+Then compute each pre-operation `contribution` as `raw × coefficient`, and apply its
+explicit `add` or `subtract` operation from left to right. Coefficients must be
+nonnegative; subtraction is represented only by the operation, never by a negative
 coefficient.
 
 ```text
@@ -155,6 +157,18 @@ Python's optional metric surface is broader than TypeScript's; complete optional
 parity is not claimed. `metrics.json` holds 54 cases: 9 ranking successes, 21 ranking
 refusals, 7 classification successes, and 17 classification refusals. The documented
 default ranking cutoff is 10.
+
+The two languages treat these inputs differently:
+
+- Labels that are all the same: Python's `confusion_counts` counts them. TypeScript's
+  `confusionCounts` refuses them.
+- Labels written as `true` and `false`: Python's functions count them as 1 and 0.
+  TypeScript refuses them, and so does `assay measure`.
+- A ranking depth of `2.0`: Python refuses it. JavaScript cannot tell it from `2`.
+- A file that starts with a byte order mark, which some Windows programs add: the `assay`
+  commands skip the mark. In text, `parseRequestJson` and Python's `parse_request_json`
+  refuse it. Node's `readFileSync(path, "utf8")` leaves the mark in the text;
+  `new TextDecoder().decode(readFileSync(path))` takes it out.
 
 ## Application-owned policy and limits
 

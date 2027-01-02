@@ -176,8 +176,9 @@ const request = parseRequest({
 console.log(compose(request).score);
 ```
 
-If the request is a file, pass its text to `parseRequestJson()` instead. It refuses a field
-that appears twice, where `JSON.parse` keeps the last copy and says nothing.
+If the request is a file, pass its text to `parseRequestJson()` instead. From the release
+after `0.5.0-dev.6` it refuses a field that appears twice. `JSON.parse` keeps the last copy
+and says nothing.
 
 ## Run all the checks
 
