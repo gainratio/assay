@@ -22,6 +22,8 @@ from assay.metrics import (
 _Y_TRUE = [1, 1, 1, 1, 1, 0, 0, 0, 0, 0]
 _Y_SCORE = [0.9, 0.8, 0.7, 0.4, 0.1, 0.6, 0.2, 0.2, 0.1, 0.1]
 
+_CALCULATORS = (binary_scores, confusion_counts, false_negative_rate, correctness)
+
 
 def test_should_score_perfect_separation_as_one() -> None:
     # Given a perfectly separable binary problem
@@ -78,9 +80,7 @@ def test_should_allow_one_class_for_confusion_primitives(label: int) -> None:
 
 
 @pytest.mark.parametrize("score", [None, "0.9", math.nan])
-@pytest.mark.parametrize(
-    "calculator", [binary_scores, confusion_counts, false_negative_rate, correctness]
-)
+@pytest.mark.parametrize("calculator", _CALCULATORS)
 def test_should_refuse_a_score_that_is_not_a_number_in_every_calculator(
     calculator: Callable[..., object], score: object
 ) -> None:
@@ -89,6 +89,19 @@ def test_should_refuse_a_score_that_is_not_a_number_in_every_calculator(
     # Then it refuses with the code a caller can handle, not a bare TypeError
     with pytest.raises(InvalidScoreRequest):
         calculator([1, 0, 1], [0.9, 0.1, score])
+
+
+@pytest.mark.parametrize("label", [None, "1", 2])
+@pytest.mark.parametrize("calculator", _CALCULATORS)
+def test_should_refuse_a_label_that_is_not_zero_or_one_in_every_calculator(
+    calculator: Callable[..., object], label: object
+) -> None:
+    # Given one example whose right answer is missing, text, or a third class
+    # When any of the calculators reads it
+    # Then it refuses. `correctness` has no scikit-learn behind it, and would call the
+    # example a mistake
+    with pytest.raises(InvalidScoreRequest):
+        calculator([1, 0, label], [0.9, 0.1, 0.5])
 
 
 @pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, 10**400, Decimal("sNaN")])
