@@ -45,8 +45,13 @@ and add contributions in declaration order.
 ```text
 coefficient  = declared_weight / weight_total
 contribution = normalized × coefficient
-score        = contribution[0] + contribution[1] + ...
+score        = contribution[0] + contribution[1] + ...   # stops at 1
 ```
+
+Rounding can carry the sum of a perfect score just past 1, to `1.0000000000000002`. The
+score and both ends of the result interval stop at 1, so one score can be a 0–1
+measurement in another request. A result saved by `0.5.0-dev.6` or an earlier version can
+hold the larger number. It still reads, and keeps the number it was saved with.
 
 Weighted-mean intervals propagate through the same monotone normalization and positive
 coefficient. The result interval is `null` when every component interval is `null`.
@@ -90,7 +95,7 @@ is the minimum of all normalized highs. All-deterministic components produce
 | `schema` | Result schema literal `assay.result/v1`. |
 | `method.id` | `weighted_mean`, `additive`, or `minimum`. |
 | `method.version` | Stable caller-declared formula provenance. |
-| `score` | Final finite binary64 point value. |
+| `score` | Final finite binary64 point value, from 0 to 1. Only `additive` with `clamp: null` can go outside that range. |
 | `interval` | Propagated `{low, high}` bounds, or `null` for deterministic inputs. |
 | `clamp` | `reject`, `clamp`, or additive-only `null`. |
 | `intercept` | Additive starting value; otherwise `null`. |

@@ -1,10 +1,32 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  compose,
   parseRequest,
+  type ScoreRequest,
   type WeightedMeanRequest,
   weightedMean,
 } from "./index.js";
+
+/** Every measurement is 1 on a 0-1 scale; the first could be as low as `lowestFirst`. */
+function atItsBest(
+  weights: ReadonlyArray<number>,
+  lowestFirst: number,
+): ScoreRequest {
+  return parseRequest({
+    method: "weighted_mean",
+    method_version: "best.v1",
+    components: weights.map((weight, index) => ({
+      id: `part_${index}`,
+      label: `Part ${index}`,
+      value: 1,
+      scale: { minimum: 0, maximum: 1, direction: "higher_is_better" },
+      interval: index === 0 ? { low: lowestFirst, high: 1 } : null,
+      weight,
+    })),
+    clamp: "reject",
+  });
+}
 
 describe("weightedMean", () => {
   it("normalizes, weights, and propagates intervals in declared order", () => {
@@ -167,6 +189,21 @@ describe("weightedMean", () => {
     expect(result.inputs_hash).toBe(
       "sha256:db971d392461287de1798999a33f4afbfda3f9ec433f76104347aec7a11ca1a7",
     );
+  });
+
+  it("never scores above 1 when every measurement is at its best", () => {
+    const result = compose(atItsBest([1, 6, 3, 3], 0.8));
+
+    expect(result.score).toBe(1);
+    expect(result.interval).toEqual({ low: 0.9846153846153847, high: 1 });
+  });
+
+  it("gives no range when both ends round past a perfect score", () => {
+    const weights = [27, 28, 12, 17, 26, 38, 25, 6, 34, 17, 6, 42, 8, 20];
+    const result = compose(atItsBest(weights, 0.9999999999999999));
+
+    expect(result.score).toBe(1);
+    expect(result.interval).toBeNull();
   });
 
   it("rejects non-finite weighted arithmetic", () => {

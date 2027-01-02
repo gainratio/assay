@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 const PACKAGE_ROOT = new URL("..", import.meta.url);
 const ARCHIVE_NAME = "gainratio-assay-0.5.0-dev.6.tgz";
 const EXPECTED_ARCHIVE_SHA256 =
-  "d66a36c013d932b30efe8fc6baebafd1850afa1b984c3da60e12142ea5900118";
+  "49d76ed639b3667ea586399dde45264fbc4124bb8d3f885677fd68b9c0b59f88";
 const OPTIONAL_INTEGRATION =
   "Assay computes scores; Avow seals evidence. They are separate products and neither requires the other.";
 const EXPECTED_MEMBERS = [
@@ -185,6 +185,7 @@ console.log(JSON.stringify(ids));
         "amlfilter_match_confidence",
         "almamesh_domain_strength_forward_tie",
         "almamesh_domain_strength_reverse_tie",
+        "perfect_score_stops_at_one",
       ]);
     } finally {
       rmSync(destination, { recursive: true, force: true });

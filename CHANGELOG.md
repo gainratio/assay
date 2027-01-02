@@ -14,6 +14,12 @@
   the sizes Python refuses. In Python, a missing or text value now raises the same coded
   error; it used to raise a bare `TypeError`. 24 new shared cases hold both languages to
   this.
+- **A perfect score is 1, not 1.0000000000000002.** A weighted mean adds up rounded
+  shares, and with every measurement at its best the total could end just above 1, in both
+  languages and even with `clamp`. Weights 1, 6, 3 and 3 did it. A second request that took
+  that score as a 0–1 measurement was then refused. The score and both ends of its range
+  now stop at 1. No other score and no `inputs_hash` changes. Results saved by older
+  versions still read, with the number they hold; `testdata/saved-results/` keeps real ones.
 
 ### Added
 

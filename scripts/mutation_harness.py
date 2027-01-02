@@ -80,6 +80,7 @@ _TS_LIMITS = "ts/src/limits.ts"
 _TS_NORMALIZE = "ts/src/normalize.ts"
 _TS_ADDITIVE = "ts/src/additive.ts"
 _TS_MINIMUM = "ts/src/minimum.ts"
+_TS_WEIGHTED = "ts/src/weightedMean.ts"
 _TS_REQUEST_HASH = "ts/src/requestHash.ts"
 _TS_CONTRACTS = "ts/src/contracts.ts"
 
@@ -1052,6 +1053,49 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="weighted-score-stops-at-one",
+        claim="rounding never carries a perfect score or the top of its range past 1",
+        target="src/assay/weighted_mean.py",
+        guard=(
+            "tests/test_weighted_mean.py::"
+            "test_should_never_score_above_one_when_every_measurement_is_at_its_best",
+        ),
+        edit=_replace_once(
+            "    return min(_PERFECT_SCORE, left_add(shares))", "    return left_add(shares)"
+        ),
+    ),
+    Mutation(
+        name="saved-score-above-one-still-reads",
+        claim="a result an older version saved as 1.0000000000000002 is still accepted",
+        target="src/assay/contracts.py",
+        guard=(
+            "tests/test_saved_results.py::test_should_read_a_saved_result_without_changing_a_number"
+            "[pypi-0.5.0.dev6-score-above-one.json]",
+            "tests/test_saved_results.py::"
+            "test_should_explain_a_saved_result_with_the_score_it_holds",
+        ),
+        edit=_replace_once(
+            "_WEIGHTED_POLICIES: Final = (ClampPolicy.CLAMP, None)",
+            "_WEIGHTED_POLICIES: Final = (ClampPolicy.CLAMP,)",
+        ),
+    ),
+    Mutation(
+        name="saved-score-and-range-are-checked-together",
+        claim="a score from one version with a range from another is a changed result",
+        target="src/assay/contracts.py",
+        guard=(
+            "tests/test_saved_results.py::"
+            "test_should_refuse_a_score_and_range_that_no_version_writes",
+        ),
+        edit=_replace_once(
+            "    return result.score == score and _matches_interval(result.interval, bounds)",
+            "    return result.score == score and any(\n"
+            "        _matches_interval(result.interval, _final_bounds(_sum_interval(rows), each))\n"
+            "        for each in _WEIGHTED_POLICIES\n"
+            "    )",
+        ),
+    ),
+    Mutation(
         name="weighted-result-requires-total-weight",
         claim="the weighted result wire requires the declared total used for replay",
         target="src/assay/contracts.py",
@@ -1704,6 +1748,33 @@ _TS_COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         edit=_replace_once(
             "  return result.low === result.high ? null : result;",
             "  return result;",
+        ),
+    ),
+    Mutation(
+        name="ts-weighted-score-stops-at-one",
+        claim="rounding never carries a perfect score or the top of its range past 1",
+        target=_TS_WEIGHTED,
+        runner=_VITEST,
+        guard=(
+            "src/weightedMean.test.ts::never scores above 1 when every measurement is at its best",
+            _TS_VECTOR_REPLAY_GUARD,
+        ),
+        edit=_replace_once(
+            "  return Math.min(PERFECT_SCORE, leftAdd(shares));", "  return leftAdd(shares);"
+        ),
+    ),
+    Mutation(
+        name="ts-saved-score-above-one-still-reads",
+        claim="a result an older version saved as 1.0000000000000002 is still accepted",
+        target=_TS_CONTRACTS,
+        runner=_VITEST,
+        guard=(
+            "src/savedResults.test.ts::reads npm-0.5.0-dev.6-score-above-one.json "
+            "without changing a number",
+        ),
+        edit=_replace_once(
+            'const WEIGHTED_POLICIES = ["clamp", null] as const;',
+            'const WEIGHTED_POLICIES = ["clamp"] as const;',
         ),
     ),
     Mutation(

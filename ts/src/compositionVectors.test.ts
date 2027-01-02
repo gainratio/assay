@@ -22,6 +22,7 @@ const EXPECTED_IDS = [
   "amlfilter_match_confidence",
   "almamesh_domain_strength_forward_tie",
   "almamesh_domain_strength_reverse_tie",
+  "perfect_score_stops_at_one",
 ] as const;
 
 const EXPECTED_HASHES = {
@@ -35,6 +36,8 @@ const EXPECTED_HASHES = {
     "sha256:c1dd2da5ebd54dfcc6f3b250f118ce1fc6ce7f3dfc7d249cf7a5f7216d4eaa5e",
   almamesh_domain_strength_reverse_tie:
     "sha256:09c0694100a04d66119ca5712cb669459e7bece368e36f729d2bb1c98f4f1115",
+  perfect_score_stops_at_one:
+    "sha256:f086d4369aaed2eaec8659989288ff1a7030862172aa1d3115225d4502bf667b",
 } as const;
 
 const BINARY64_REQUEST_JSON =

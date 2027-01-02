@@ -720,6 +720,23 @@ function validWeightedRow(row: ExplainedComponent, total: number): boolean {
   );
 }
 
+/**
+ * A weighted mean stops at 1. Versions up to 0.5.0-dev.6 saved the plain sums, which rounding can
+ * carry to 1.0000000000000002, and those files must still read.
+ */
+const WEIGHTED_POLICIES = ["clamp", null] as const;
+
+function matchesSums(result: ScoreResult, policy: ClampPolicy | null): boolean {
+  const shares = result.components.map((row) => row.contribution);
+  return (
+    result.score === finalResult(leftAdd(shares), policy) &&
+    intervalMatches(
+      result.interval,
+      finalBounds(summedBounds(result.components), policy),
+    )
+  );
+}
+
 function validateWeighted(result: ScoreResult): void {
   if (
     result.selected_component_id !== null ||
@@ -737,12 +754,7 @@ function validateWeighted(result: ScoreResult): void {
   if (!result.components.every((row) => validWeightedRow(row, total))) {
     fail(ContractCode.INVALID_RESULT);
   }
-  if (
-    result.score !== leftAdd(result.components.map((row) => row.contribution))
-  ) {
-    fail(ContractCode.INVALID_RESULT);
-  }
-  if (!intervalMatches(result.interval, summedBounds(result.components))) {
+  if (!WEIGHTED_POLICIES.some((policy) => matchesSums(result, policy))) {
     fail(ContractCode.INVALID_RESULT);
   }
 }
@@ -762,6 +774,11 @@ function finalResult(value: number, policy: ClampPolicy | null): number {
     return canonicalZero(Math.min(1, Math.max(0, result)));
   if (result < 0 || result > 1) fail(ContractCode.INVALID_RESULT);
   return result;
+}
+
+function finalBounds(bounds: Bounds, policy: ClampPolicy | null): Bounds {
+  if (bounds === null) return null;
+  return [finalResult(bounds[0], policy), finalResult(bounds[1], policy)];
 }
 
 function additivePoint(result: ScoreResult): number {
@@ -790,7 +807,7 @@ function additiveBounds(result: ScoreResult): Bounds {
   let high = result.intercept;
   for (const row of result.components)
     [low, high] = advanceBounds(low, high, row);
-  return [finalResult(low, result.clamp), finalResult(high, result.clamp)];
+  return finalBounds([low, high], result.clamp);
 }
 
 function validAdditiveRow(row: ExplainedComponent): boolean {

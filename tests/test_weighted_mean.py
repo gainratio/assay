@@ -35,6 +35,18 @@ def _request(*components: Component) -> WeightedMeanRequest:
     )
 
 
+def _at_its_best(weights: tuple[float, ...], *, lowest_first: float) -> WeightedMeanRequest:
+    """Every measurement is 1 on a 0-1 scale; the first could be as low as ``lowest_first``."""
+    scale = _scale(0.0, 1.0)
+    parts = (
+        Component(id=f"part_{index}", label=f"Part {index}", value=1.0, scale=scale, weight=weight)
+        for index, weight in enumerate(weights)
+    )
+    first, *others = parts
+    uncertain = first.model_copy(update={"interval": Interval(low=lowest_first, high=1.0)})
+    return _request(uncertain, *others)
+
+
 def test_should_normalize_before_dividing_by_total_weight() -> None:
     # Given differently scaled components in a declared non-lexical order
     request = _request(
@@ -143,6 +155,39 @@ def test_should_collapse_distinct_row_bounds_after_ordered_summation() -> None:
     assert result.inputs_hash == (
         "sha256:db971d392461287de1798999a33f4afbfda3f9ec433f76104347aec7a11ca1a7"
     )
+
+
+def test_should_never_score_above_one_when_every_measurement_is_at_its_best() -> None:
+    # Given four perfect measurements whose rounded shares add up to 1.0000000000000002
+    request = _at_its_best((1.0, 6.0, 3.0, 3.0), lowest_first=0.8)
+    # When they are combined
+    result = compose(request)
+    # Then the score and the top of the range stop at 1
+    assert result.score == 1.0
+    assert result.interval == Interval(low=0.9846153846153847, high=1.0)
+
+
+def test_should_give_no_range_when_both_ends_round_past_a_perfect_score() -> None:
+    # Given fourteen perfect measurements whose range would run from 1.0000000000000002
+    # to 1.0000000000000004
+    weights = (27.0, 28.0, 12.0, 17.0, 26.0, 38.0, 25.0, 6.0, 34.0, 17.0, 6.0, 42.0, 8.0, 20.0)
+    request = _at_its_best(weights, lowest_first=0.9999999999999999)
+    # When they are combined
+    result = compose(request)
+    # Then nothing is left of a range above a perfect score
+    assert result.score == 1.0
+    assert result.interval is None
+
+
+def test_should_accept_a_perfect_score_as_a_measurement_in_another_score() -> None:
+    # Given a perfect team score, which used to come out as 1.0000000000000002
+    team = compose(_at_its_best((1.0, 6.0, 3.0, 3.0), lowest_first=0.8))
+    # When it is a 0-1 measurement in a second score that refuses anything outside 0-1
+    scale = _scale(0.0, 1.0)
+    measurement = Component(id="team", label="Team", value=team.score, scale=scale, weight=1.0)
+    second = compose(_request(measurement))
+    # Then it counts as perfect there too
+    assert second.score == 1.0
 
 
 def test_should_emit_method_schema_determinism_and_pinned_inputs_hash() -> None:
