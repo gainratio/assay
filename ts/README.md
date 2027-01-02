@@ -1,15 +1,19 @@
-# Assay for TypeScript
+# Assay
 
-> **TL;DR:** `@gainratio/assay` validates explicit scoring requests, combines them with
-> one of three methods, and returns every ordered contribution.
+A Python and TypeScript library that combines several measurements into one score and shows exactly how it got there.
 
-> **Status:** `@gainratio/assay` 0.5.0-dev.6 is the authorized prerelease. Check npm before installing.
+You tell it the worst and best value for each measurement, and how much each one matters. You
+get back the score and how each measurement counted. This is the npm package. The Python
+package, `assay-engine`, gives the same numbers, so your server and your web page will agree.
 
-The package is dependency-free, ESM-only, and requires Node 22.13 or newer. After npm
-lists this exact version, install it with `npm install @gainratio/assay@0.5.0-dev.6`.
-The checkout build below works regardless of registry state.
+> **Status:** prerelease. The current version is 0.5.0-dev.6, and the API may still change.
+
+Install it with `npm install @gainratio/assay@0.5.0-dev.6`. It needs Node 22.13 or newer, is an
+ES module, and installs nothing else.
 
 ## Build the tarball
+
+You only need this to build the package from a checkout yourself.
 
 ```bash
 cd ts
@@ -70,9 +74,9 @@ or `minimum`. See the repository's
 request rule and result field.
 
 When the request is text, such as a file, call `parseRequestJson(text)`. If a field appears
-twice, `JSON.parse` keeps the last copy and says nothing. `parseRequestJson()` throws
-`assay.duplicate_field`, as Python does. Read a saved result the same way, with
-`parseScoreResultJson(text)`.
+twice, `JSON.parse` keeps the last copy and says nothing. From the release after
+`0.5.0-dev.6`, `parseRequestJson()` throws `assay.duplicate_field` instead, as Python does.
+Read a saved result the same way, with `parseScoreResultJson(text)`.
 
 ## Parity boundary
 
@@ -81,9 +85,11 @@ structure, field and component order, finite IEEE-754 binary64 values, the three
 composition methods, and exact `inputs_hash` values. They do not require byte-identical
 language-native JSON serialization.
 
-The TypeScript package also exposes small binary and ranking calculators. If a score is
-missing, text, `NaN` or infinite they throw, as Python does, and never count it as a miss.
-Python's optional metric surface is broader; complete optional-metric parity is not claimed.
+The TypeScript package also exposes small binary and ranking calculators. From the release
+after `0.5.0-dev.6` they throw if a score is missing, text, `NaN` or infinite, as Python
+does. Up to that release they count it as a miss. Python's optional metric surface is
+broader; complete optional-metric parity is not claimed. The method reference lists
+[what the two languages treat differently](https://github.com/gainratio/assay/blob/main/docs/METHODS.md#cross-language-parity).
 Application bands, thresholds, hard gates, and decisions remain outside this package.
 
 Return to the checkout root and run the repository-wide realistic parity demo:

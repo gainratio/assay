@@ -13,6 +13,7 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
 _README = _ROOT / "README.md"
+_NPM_README = _ROOT / "ts" / "README.md"
 _ARCHITECTURE = _ROOT / "docs" / "ARCHITECTURE.md"
 _REPO = "https://github.com/gainratio/assay/blob/main/"
 _TRY = "## Try it"
@@ -56,8 +57,8 @@ def _readme() -> str:
     return _README.read_text(encoding="utf-8")
 
 
-def _lines() -> list[str]:
-    return [line for line in _readme().splitlines() if line.strip()]
+def _lines(document: Path = _README) -> list[str]:
+    return [line for line in document.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def _section(heading: str, document: Path = _README) -> str:
@@ -71,12 +72,15 @@ def _fenced(text: str, language: str) -> str:
     return block.group(1)
 
 
-def test_should_open_with_name_and_one_sentence_equal_to_both_package_descriptions() -> None:
-    # Given the README and both package manifests
+@pytest.mark.parametrize("page", [_README, _NPM_README], ids=["github_and_pypi", "npm"])
+def test_should_open_with_name_and_one_sentence_equal_to_both_package_descriptions(
+    page: Path,
+) -> None:
+    # Given a page people land on, and both package manifests
     project = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     package = json.loads((_ROOT / "ts" / "package.json").read_text(encoding="utf-8"))
     # When the title and first sentence are read
-    title, tagline = _lines()[:2]
+    title, tagline = _lines(page)[:2]
     # Then one short plain sentence is the single description everywhere
     assert title == "# Assay"
     assert len(tagline) <= _MAX_TAGLINE
