@@ -28,9 +28,9 @@
     },
     {
       "name": "label_mixes_spaces_from_both_lists",
-      "why": "blank in neither language alone, and still nothing to read",
+      "why": "taking off one language's spaces and then the other's still leaves some",
       "code": "assay.invalid_label",
-      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\u001f \\ufeff\\u0085\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\u0085\\ufeff \\u001f\\ufeff\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
     },
     {
       "name": "field_is_repeated",

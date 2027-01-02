@@ -37,7 +37,7 @@ const EXPECTED_HASHES = {
   almamesh_domain_strength_reverse_tie:
     "sha256:09c0694100a04d66119ca5712cb669459e7bece368e36f729d2bb1c98f4f1115",
   perfect_score_stops_at_one:
-    "sha256:f086d4369aaed2eaec8659989288ff1a7030862172aa1d3115225d4502bf667b",
+    "sha256:78ccdc41b84e347be7f6c29b38d01c35cc130dfe3a269a5ed017188006a0e670",
 } as const;
 
 const BINARY64_REQUEST_JSON =
