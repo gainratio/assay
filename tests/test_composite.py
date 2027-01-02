@@ -73,19 +73,29 @@ def test_should_reject_non_increasing_scale() -> None:
         {"scale_min": -1.7e308, "scale_max": 1.7e308},
         {"weight": math.nan},
         {"weight": math.inf},
+        {"value": -math.inf, "low": -math.inf},
+        {"value": math.inf, "high": math.inf},
     ],
     ids=str,
 )
-def test_should_refuse_a_scale_or_weight_that_cannot_be_calculated_with(
-    change: dict[str, float],
-) -> None:
-    # Given a good sub-score whose scale or weight is NaN, infinite, or too wide for a float
+def test_should_refuse_a_number_that_cannot_be_calculated_with(change: dict[str, float]) -> None:
+    # Given a good sub-score whose value, scale or weight is NaN, infinite, or whose scale is
+    # too wide for a float
     first, *others = _three_subscores()
     # When composited
-    # Then it is refused. A scale like these made the sub-score count as 0, and the
+    # Then it is refused. Numbers like these made the sub-score count as 0 or 1, and the
     # composite still looked real
     with pytest.raises(InvalidScoreRequest):
         composite([replace(first, **change), *others])
+
+
+def test_should_refuse_weights_that_are_too_large_to_add_up() -> None:
+    # Given three sub-scores halfway up their scales, with weights whose sum is infinite
+    heavy = SubScore("x", 0.5, 0.4, 0.6, 0.0, 1.0, 1e308)
+    # When composited
+    # Then it is refused. Dividing by that sum made the composite 0
+    with pytest.raises(InvalidScoreRequest):
+        composite([heavy, heavy, heavy])
 
 
 def test_should_reject_an_inverted_subscore_interval() -> None:

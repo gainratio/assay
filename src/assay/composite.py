@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Final, NoReturn
 
+from assay._numbers import is_finite
 from assay.contracts import (
     AdditiveRequest,
     AdditiveTerm,
@@ -190,11 +191,15 @@ def _require_legacy_scales(subscores: Sequence[SubScore]) -> None:
 
 
 def _require_legacy_weights(subscores: Sequence[SubScore]) -> None:
-    _require_positive(score.weight for score in subscores)
+    weights = [score.weight for score in subscores]
+    _require_positive((*weights, sum(weights)))
 
 
-def _require_legacy_intervals(subscores: Sequence[SubScore]) -> None:
-    if any(not score.low <= score.value <= score.high for score in subscores):
+def _require_legacy_values(subscores: Sequence[SubScore]) -> None:
+    """A range may be open at one end. The value itself has to be a number."""
+    if not all(
+        is_finite(score.value) and score.low <= score.value <= score.high for score in subscores
+    ):
         raise InvalidScoreRequest
 
 
@@ -202,7 +207,7 @@ def _validate_legacy(subscores: Sequence[SubScore]) -> None:
     _require_legacy_count(subscores)
     _require_legacy_scales(subscores)
     _require_legacy_weights(subscores)
-    _require_legacy_intervals(subscores)
+    _require_legacy_values(subscores)
 
 
 def _legacy_normalize(value: float, score: SubScore) -> float:
