@@ -8,8 +8,8 @@ package, `assay-engine`, gives the same numbers, so your server and your web pag
 
 > **Status:** prerelease. The current version is 0.5.0-dev.6, and the API may still change.
 
-Install it with `npm install @gainratio/assay@0.5.0-dev.6`. It needs Node 22.13 or newer, is an
-ES module, and installs nothing else.
+Install it with `npm install @gainratio/assay@0.5.0-dev.6`. It needs Node 22.13 or newer and
+installs nothing else. It is ESM-only: load it with `import`, not `require`.
 
 ## Build the tarball
 

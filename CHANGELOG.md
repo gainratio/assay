@@ -34,7 +34,7 @@ looks for the words "Interval: deterministic".
   were no ranges, or that they made no difference.
 - The quickstart shows a complete `assay measure` request. The docs say what a result leaves out,
   and where the two languages differ.
-- The npm archive's pinned SHA-256 moves to `f7787be1…9aa72f81`.
+- The npm archive's pinned SHA-256 moves to `7557e822…99023d63`.
 
 ### Added
 
