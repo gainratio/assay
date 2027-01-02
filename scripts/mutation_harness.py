@@ -1108,6 +1108,19 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="old-composite-refuses-a-scale-that-is-not-finite",
+        claim="a measurement on a scale that is NaN or infinite is never counted as 0",
+        target="src/assay/composite.py",
+        guard=(
+            "tests/test_composite.py::"
+            "test_should_refuse_a_scale_or_weight_that_cannot_be_calculated_with",
+        ),
+        edit=_replace_once(
+            "    if not all(0 < value < math.inf for value in values):",
+            "    if any(value <= 0 for value in values):",
+        ),
+    ),
+    Mutation(
         name="saved-score-above-one-still-reads",
         claim="a result an older version saved as 1.0000000000000002 is still accepted",
         target="src/assay/contracts.py",

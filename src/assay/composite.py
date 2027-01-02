@@ -179,14 +179,18 @@ def _require_legacy_count(subscores: Sequence[SubScore]) -> None:
         raise InvalidScoreRequest
 
 
-def _require_legacy_scales(subscores: Sequence[SubScore]) -> None:
-    if any(score.scale_max <= score.scale_min for score in subscores):
+def _require_positive(values: Iterable[float]) -> None:
+    """NaN fails every comparison, so this asks what must hold, not what must not."""
+    if not all(0 < value < math.inf for value in values):
         raise InvalidScoreRequest
+
+
+def _require_legacy_scales(subscores: Sequence[SubScore]) -> None:
+    _require_positive(score.scale_max - score.scale_min for score in subscores)
 
 
 def _require_legacy_weights(subscores: Sequence[SubScore]) -> None:
-    if any(score.weight <= 0 for score in subscores):
-        raise InvalidScoreRequest
+    _require_positive(score.weight for score in subscores)
 
 
 def _require_legacy_intervals(subscores: Sequence[SubScore]) -> None:

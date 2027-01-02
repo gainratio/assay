@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import math
+from dataclasses import replace
+
 import pytest
 
 from assay.composite import SubScore, composite
@@ -58,6 +61,31 @@ def test_should_reject_non_increasing_scale() -> None:
     # Then it is rejected
     with pytest.raises(InvalidScoreRequest):
         composite(bad)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"scale_min": math.nan},
+        {"scale_min": -math.inf},
+        {"scale_max": math.nan},
+        {"scale_max": math.inf},
+        {"scale_min": -1.7e308, "scale_max": 1.7e308},
+        {"weight": math.nan},
+        {"weight": math.inf},
+    ],
+    ids=str,
+)
+def test_should_refuse_a_scale_or_weight_that_cannot_be_calculated_with(
+    change: dict[str, float],
+) -> None:
+    # Given a good sub-score whose scale or weight is NaN, infinite, or too wide for a float
+    first, *others = _three_subscores()
+    # When composited
+    # Then it is refused. A scale like these made the sub-score count as 0, and the
+    # composite still looked real
+    with pytest.raises(InvalidScoreRequest):
+        composite([replace(first, **change), *others])
 
 
 def test_should_reject_an_inverted_subscore_interval() -> None:

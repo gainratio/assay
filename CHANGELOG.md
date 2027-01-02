@@ -34,6 +34,10 @@
   older versions still read, with the number they hold; `testdata/saved-results/` keeps
   real ones. Older versions refuse a score that stopped at 1, so update the programs that
   read results before the ones that save them.
+- **The old Python `composite` refuses a scale or weight it cannot calculate with.** It
+  counted a measurement as 0 when its scale was NaN, infinite or too wide for a float.
+  Three measurements at 0.8, one of them on such a scale, came out as 0.53. `compose`
+  always refused these. No other answer of `composite` changes.
 - **Python and TypeScript now refuse the same requests.** TypeScript scored `"intercept":
   null` as if it were 0, and accepted a label made only of U+001C to U+001F or U+0085.
   Python accepted a label made only of U+FEFF. Each language now refuses what the other
