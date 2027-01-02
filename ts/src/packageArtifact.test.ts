@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 const PACKAGE_ROOT = new URL("..", import.meta.url);
 const ARCHIVE_NAME = "gainratio-assay-0.5.0-dev.6.tgz";
 const EXPECTED_ARCHIVE_SHA256 =
-  "49d76ed639b3667ea586399dde45264fbc4124bb8d3f885677fd68b9c0b59f88";
+  "7709861d678939d1b1f961f672c02d3edb5ce0757706e80688eaa2c9a15ec18a";
 const OPTIONAL_INTEGRATION =
   "Assay computes scores; Avow seals evidence. They are separate products and neither requires the other.";
 const EXPECTED_MEMBERS = [

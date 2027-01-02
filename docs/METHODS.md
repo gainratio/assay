@@ -11,7 +11,9 @@ give no uncertainty range for your inputs, the result's `interval` is `null`.
 - IDs are nonempty stable identifiers, at most 128 characters, beginning with a lowercase
   letter and continuing with lowercase letters, digits, or single `.`, `_`, or `-`
   separators. IDs must be unique within a request.
-- Labels are nonblank Unicode-scalar text of at most 256 characters.
+- Labels are Unicode-scalar text of at most 256 characters, and at least one of them must
+  not be a space. Python and JavaScript disagree about six characters; both languages
+  count all six as spaces here.
 - A native scale requires `maximum > minimum` and an explicit direction.
 - An interval requires `low < high` and must contain its point value. A deterministic
   value uses `interval: null`; a zero-width interval is invalid.
@@ -58,10 +60,11 @@ coefficient. The result interval is `null` when every component interval is `nul
 
 ## `additive`
 
-Do not normalize additive terms. Start at the finite `intercept` (default `0`), compute
-each pre-operation `contribution` as `raw × coefficient`, and apply its explicit `add` or
-`subtract` operation from left to right. Coefficients must be nonnegative; subtraction
-is represented only by the operation, never by a negative coefficient.
+Do not normalize additive terms. Start at the finite `intercept` (`0` when you leave it
+out; `null` is refused), compute each pre-operation `contribution` as `raw × coefficient`,
+and apply its explicit `add` or `subtract` operation from left to right. Coefficients must
+be nonnegative; subtraction is represented only by the operation, never by a negative
+coefficient.
 
 ```text
 contribution = raw × coefficient

@@ -165,6 +165,26 @@ describe("request boundary mutations", () => {
     );
   });
 
+  it("starts at 0 when the starting value is undefined, as when it is left out", () => {
+    const request = parseRequest({
+      method: "additive",
+      method_version: "demo.v1",
+      terms: [
+        {
+          id: "term",
+          label: "Term",
+          value: 1,
+          coefficient: 1,
+          operation: "add",
+        },
+      ],
+      clamp: null,
+      intercept: undefined,
+    });
+
+    expect(request).toMatchObject({ intercept: 0 });
+  });
+
   it("accepts valid scalar pairs and a null-prototype root", () => {
     const input = Object.assign(
       Object.create(null) as Record<string, unknown>,
@@ -489,10 +509,12 @@ describe("result replay mutations", () => {
     const source = vectors()[0]?.expected;
     if (source === undefined) throw new Error("missing weighted vector");
 
-    expectCode(
-      () => parseScoreResult({ ...source, schema: "assay.result/v2" }),
-      "assay.invalid_contract",
-    );
+    for (const schema of ["assay.result/v2", null]) {
+      expectCode(
+        () => parseScoreResult({ ...source, schema }),
+        "assay.invalid_contract",
+      );
+    }
     expectCode(
       () => parseScoreResult({ ...source, components: [] }),
       "assay.empty_components",

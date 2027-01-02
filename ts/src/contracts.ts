@@ -103,6 +103,8 @@ const METHODS = ["weighted_mean", "additive", "minimum"] as const;
 const DIRECTIONS = ["higher_is_better", "lower_is_better"] as const;
 const CLAMP_POLICIES = ["reject", "clamp"] as const;
 const OPERATIONS = ["add", "subtract"] as const;
+/** Python counts these as spaces; JavaScript does not. */
+const PYTHON_SPACES = "\u001c\u001d\u001e\u001f\u0085";
 
 function fail(code: ContractCode): never {
   throw new ContractValidationError(code);
@@ -310,8 +312,15 @@ function identifier(value: unknown): string {
   return value;
 }
 
+/** Whether Python or JavaScript would call every character in the text a space. */
+function isBlank(text: string): boolean {
+  return Array.from(text).every(
+    (character) => character.trim() === "" || PYTHON_SPACES.includes(character),
+  );
+}
+
 function label(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) {
+  if (typeof value !== "string" || isBlank(value)) {
     fail(ContractCode.INVALID_LABEL);
   }
   if (hasInvalidSurrogate(value)) {
@@ -506,12 +515,13 @@ function parseAdditive(source: UnknownRecord): AdditiveRequest {
   const terms = array(shaped.terms).map(parseTerm);
   if (terms.length === 0) fail(ContractCode.EMPTY_TERMS);
   uniqueIds(terms);
+  const { intercept = 0 } = shaped;
   return {
     method: "additive",
     method_version: identifier(shaped.method_version),
     terms,
     clamp: optionalClamp(shaped.clamp),
-    intercept: finite(shaped.intercept ?? 0),
+    intercept: finite(intercept),
   };
 }
 
@@ -634,8 +644,9 @@ function buildResult(source: UnknownRecord): ScoreResult {
   const components = array(source.components).map(parseExplained);
   if (components.length === 0) fail(ContractCode.EMPTY_COMPONENTS);
   uniqueIds(components);
+  const { schema = "assay.result/v1" } = source;
   return {
-    schema: parseSchema(source.schema ?? "assay.result/v1"),
+    schema: parseSchema(schema),
     method: parseMethod(source.method),
     score: finite(source.score),
     interval: optionalInterval(source.interval),

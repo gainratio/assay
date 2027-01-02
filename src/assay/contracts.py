@@ -56,6 +56,7 @@ _STABLE_ID = re.compile(r"^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$")
 _SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 _MAX_IDENTIFIER_LENGTH = 128
 _MAX_LABEL_LENGTH = 256
+_BYTE_ORDER_MARK = "\ufeff"  # JavaScript counts it as a space; Python does not
 _SURROGATE_MIN = 0xD800
 _SURROGATE_MAX = 0xDFFF
 _JsonData = str | bytes | bytearray
@@ -145,8 +146,13 @@ def _contains_surrogate(value: str) -> bool:
     return any(_SURROGATE_MIN <= ord(character) <= _SURROGATE_MAX for character in value)
 
 
+def _is_blank(text: str) -> bool:
+    """Whether Python or JavaScript would call every character in the text a space."""
+    return all(character.isspace() or character == _BYTE_ORDER_MARK for character in text)
+
+
 def _label(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
+    if not isinstance(value, str) or _is_blank(value):
         _fail(ContractCode.INVALID_LABEL)
     if len(value) > _MAX_LABEL_LENGTH:
         _fail(ContractCode.INVALID_LABEL)

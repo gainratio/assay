@@ -1053,6 +1053,18 @@ _COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="label-of-byte-order-marks-is-blank",
+        claim="a label JavaScript reads as blank is refused in Python too",
+        target="src/assay/contracts.py",
+        guard=(
+            "tests/test_refusal_vectors.py::test_should_refuse_the_request_with_the_shared_code"
+            "[label_is_a_byte_order_mark]",
+        ),
+        edit=_replace_once(
+            "character.isspace() or character == _BYTE_ORDER_MARK", "character.isspace()"
+        ),
+    ),
+    Mutation(
         name="weighted-score-stops-at-one",
         claim="rounding never carries a perfect score or the top of its range past 1",
         target="src/assay/weighted_mean.py",
@@ -1748,6 +1760,30 @@ _TS_COMPOSITION_MUTATIONS: tuple[Mutation, ...] = (
         edit=_replace_once(
             "  return result.low === result.high ? null : result;",
             "  return result;",
+        ),
+    ),
+    Mutation(
+        name="ts-additive-null-is-not-a-starting-value",
+        claim="a starting value of null is refused, never scored as 0",
+        target=_TS_CONTRACTS,
+        runner=_VITEST,
+        guard=("src/refusalVectors.test.ts::refuses starting_value_is_null",),
+        edit=_replace_once(
+            "  const { intercept = 0 } = shaped;", "  const intercept = shaped.intercept ?? 0;"
+        ),
+    ),
+    Mutation(
+        name="ts-label-of-python-spaces-is-blank",
+        claim="a label Python reads as blank is refused in TypeScript too",
+        target=_TS_CONTRACTS,
+        runner=_VITEST,
+        guard=(
+            "src/refusalVectors.test.ts::refuses label_is_a_unit_separator",
+            "src/refusalVectors.test.ts::refuses label_is_a_next_line_character",
+        ),
+        edit=_replace_once(
+            'const PYTHON_SPACES = "\\u001c\\u001d\\u001e\\u001f\\u0085";',
+            'const PYTHON_SPACES = "";',
         ),
     ),
     Mutation(

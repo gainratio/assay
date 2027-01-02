@@ -730,6 +730,19 @@ def test_should_accept_documented_score_result_schema_alias_by_default() -> None
     assert restored == result
 
 
+@pytest.mark.parametrize("schema", [None, "assay.result/v2"])
+def test_should_refuse_a_result_that_names_another_schema(schema: str | None) -> None:
+    # Given
+    payload = {**_result().model_dump(), "schema": schema}
+
+    # When
+    with pytest.raises(ContractValidationError) as caught:
+        ScoreResult.model_validate(payload)
+
+    # Then
+    _assert_code_only(caught.value, "assay.invalid_contract")
+
+
 @pytest.mark.parametrize(
     ("field_name", "by_alias", "by_name"),
     [

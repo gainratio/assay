@@ -1,0 +1,36 @@
+{
+  "spaces": ["\t", "\n", "\u000b", "\f", "\r", "\u001c", "\u001d", "\u001e", "\u001f", " ", "\u0085", "\u00a0", "\u1680", "\u2000", "\u2001", "\u2002", "\u2003", "\u2004", "\u2005", "\u2006", "\u2007", "\u2008", "\u2009", "\u200a", "\u2028", "\u2029", "\u202f", "\u205f", "\u3000", "\ufeff"],
+  "not_spaces": ["\u0000", "\b", "\u000e", "\u001b", "!", "\u007f", "\u0084", "\u0086", "\u00ad", "\u180e", "\u200b", "\u2060", "\u2800"],
+  "requests": [
+    {
+      "name": "starting_value_is_null",
+      "why": "null is not a number; leave intercept out to start at 0",
+      "code": "assay.invalid_number",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"Price\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null,\"intercept\":null}"
+    },
+    {
+      "name": "label_is_a_unit_separator",
+      "why": "Python counts U+001F as a space, JavaScript does not",
+      "code": "assay.invalid_label",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\u001f\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    },
+    {
+      "name": "label_is_a_next_line_character",
+      "why": "Python counts U+0085 as a space, JavaScript does not",
+      "code": "assay.invalid_label",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\u0085\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    },
+    {
+      "name": "label_is_a_byte_order_mark",
+      "why": "JavaScript counts U+FEFF as a space, Python does not",
+      "code": "assay.invalid_label",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\ufeff\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    },
+    {
+      "name": "label_mixes_spaces_from_both_lists",
+      "why": "blank in neither language alone, and still nothing to read",
+      "code": "assay.invalid_label",
+      "request": "{\"method\":\"additive\",\"method_version\":\"v1\",\"terms\":[{\"id\":\"price\",\"label\":\"\\u001f \\ufeff\\u0085\",\"value\":1,\"coefficient\":2,\"operation\":\"add\"}],\"clamp\":null}"
+    }
+  ]
+}
