@@ -62,6 +62,8 @@ _NPM_MEMBERS = frozenset(
         "package/dist/errors.js",
         "package/dist/index.d.ts",
         "package/dist/index.js",
+        "package/dist/limits.d.ts",
+        "package/dist/limits.js",
         "package/dist/metrics.d.ts",
         "package/dist/metrics.js",
         "package/dist/minimum.d.ts",

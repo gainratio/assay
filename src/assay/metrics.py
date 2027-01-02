@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol, SupportsFloat, SupportsInt, cast
 
+from assay._numbers import is_finite
 from assay._optional import call_dependency, dependency_failed, load_callable, load_module
 from assay.errors import InvalidScoreRequest
 from assay.limits import MAX_ITEMS
@@ -72,7 +73,7 @@ def _validate_shape(y_true: Sequence[int], y_score: Sequence[float]) -> None:
 
 def _validate(y_true: Sequence[int], y_score: Sequence[float]) -> None:
     _validate_shape(y_true, y_score)
-    if not all(math.isfinite(score) for score in y_score):
+    if not all(is_finite(score) for score in y_score):
         raise InvalidScoreRequest
     _require_binary_labels(y_true)
 
@@ -83,7 +84,7 @@ def _require_auc_classes(y_true: Sequence[int]) -> None:
 
 
 def _threshold(y_score: Sequence[float], threshold: float) -> list[int]:
-    if isinstance(threshold, bool) or not math.isfinite(threshold):
+    if isinstance(threshold, bool) or not is_finite(threshold):
         raise InvalidScoreRequest
     return [1 if s >= threshold else 0 for s in y_score]
 

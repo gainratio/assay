@@ -22,7 +22,7 @@ _PNPM_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md", _ROOT / 
 _DEMO_DOCUMENTS = (_ROOT / "QUICKSTART.md", _ROOT / "ts" / "README.md")
 _MULTIPLY = "\N{MULTIPLICATION SIGN}"
 _ARCHIVE = "gainratio-assay-0.5.0-dev.6.tgz"
-_ARCHIVE_SHA256 = "eb1a072e75860ec2825d05ce5396d2fb41e7f928ffefc1b310fc02cfa7750846"
+_ARCHIVE_SHA256 = "d66a36c013d932b30efe8fc6baebafd1850afa1b984c3da60e12142ea5900118"
 _ARCHIVE_NORMALIZER = _ROOT / "ts" / "scripts" / "normalize-package-archive.mjs"
 _SHELL_BLOCK = re.compile(r"^```bash\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 _ARCHIVE_MEMBERS = (
@@ -38,6 +38,8 @@ _ARCHIVE_MEMBERS = (
     "package/dist/errors.js",
     "package/dist/index.d.ts",
     "package/dist/index.js",
+    "package/dist/limits.d.ts",
+    "package/dist/limits.js",
     "package/dist/metrics.d.ts",
     "package/dist/metrics.js",
     "package/dist/minimum.d.ts",

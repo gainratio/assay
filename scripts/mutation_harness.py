@@ -66,6 +66,8 @@ _METRICS = "src/assay/metrics.py"
 _CALIBRATION = "src/assay/calibration.py"
 _UNCERTAINTY = "src/assay/uncertainty.py"
 _OPTIONAL = "src/assay/_optional.py"
+_NUMBERS = "src/assay/_numbers.py"
+_LIMITS = "src/assay/limits.py"
 _SETTINGS = "src/assay/settings.py"
 _METRIC_VECTORS = "testdata/vectors/metrics.json"
 _COMPOSITION_VECTORS = "testdata/vectors/composition.json"
@@ -74,6 +76,7 @@ _PUBLISHED_VERIFIER = "scripts/verify_published_release.py"
 _REGISTRY_GUARD = "scripts/registry_release_guard.py"
 _TS_RANKING = "ts/src/ranking.ts"
 _TS_METRICS = "ts/src/metrics.ts"
+_TS_LIMITS = "ts/src/limits.ts"
 _TS_NORMALIZE = "ts/src/normalize.ts"
 _TS_ADDITIVE = "ts/src/additive.ts"
 _TS_MINIMUM = "ts/src/minimum.ts"
@@ -272,9 +275,9 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "tests/test_ranking.py::test_should_refuse_nonfinite_relevance_gain_without_echoing_id",
         ),
         edit=_replace_once(
-            "    if not math.isfinite(gain):\n        raise InvalidRankingRequest\n"
+            "    if not is_finite(gain):\n        raise InvalidRankingRequest\n"
             "    if not 0 <= gain <= MAX_RELEVANCE_GAIN:\n        raise InvalidRankingRequest",
-            "    if not math.isfinite(gain):\n        pass\n"
+            "    if not is_finite(gain):\n        pass\n"
             "    if not 0 <= gain <= MAX_RELEVANCE_GAIN:\n        pass",
         ),
     ),
@@ -453,6 +456,46 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "    if outside:\n        raise InvalidScoreRequest",
             "    if outside:\n        pass",
         ),
+    ),
+    Mutation(
+        name="metrics-refuses-a-score-that-is-not-a-number",
+        claim="a NaN score is refused, never counted as a miss",
+        target=_METRICS,
+        # Not the shared vectors: they call binary_scores, where scikit-learn refuses NaN
+        # for the AUC by itself. The counts have no such backstop.
+        guard=(
+            "tests/test_metrics.py::"
+            "test_should_refuse_a_score_that_is_not_a_number_in_every_calculator",
+        ),
+        edit=_replace_once(
+            "    if not all(is_finite(score) for score in y_score):",
+            "    if False:",
+        ),
+    ),
+    Mutation(
+        name="calculators-refuse-a-missing-value-with-a-stable-code",
+        claim="a missing score or gain is refused with Assay's own code, not a bare TypeError",
+        target=_NUMBERS,
+        guard=(
+            "tests/test_metric_vectors.py::"
+            "test_classification_refusal_vector_is_refused[score_is_missing]",
+            "tests/test_metric_vectors.py::"
+            "test_ranking_refusal_vector_refuses_metrics_without_a_cut_off",
+        ),
+        edit=_replace_once(
+            "    except (TypeError, ValueError, OverflowError):",
+            "    except (ValueError, OverflowError):",
+        ),
+    ),
+    Mutation(
+        name="documented-item-limit-is-a-million",
+        claim="a million and one scored examples are refused, as the operations page says",
+        target=_LIMITS,
+        guard=(
+            "tests/test_metric_vectors.py::"
+            "test_classification_scores_exactly_the_limit_and_refuses_one_more",
+        ),
+        edit=_replace_once("MAX_ITEMS = 1_000_000", "MAX_ITEMS = 1_000_001"),
     ),
     Mutation(
         name="metrics-missing-extra-has-a-stable-code",
@@ -776,6 +819,105 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
+        name="ts-metrics-refuses-a-missing-score",
+        claim="a missing score is refused, never counted as a miss",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector score_is_missing: refuses",
+            "src/metricVectors.test.ts::vector every_score_is_not_a_number: refuses",
+        ),
+        edit=_delete_throw(
+            '      throw new InvalidScoreRequest("every score must be a finite number");'
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-sees-a-hole-in-the-scores",
+        claim="a position that was never written is a missing score, not one to skip",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metrics.test.ts::refuses a list of scores with a hole in it",),
+        edit=_replace_once(
+            "  for (const score of yScore) {",
+            "  for (const score of yScore.filter(() => true)) {",
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-refuses-a-threshold-that-is-not-a-number",
+        claim="a NaN cut-off is refused; it would otherwise call every example negative",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::vector threshold_is_not_a_number: refuses",),
+        edit=_delete_throw(
+            '    throw new InvalidScoreRequest("the threshold must be a finite number");'
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-null-is-not-the-default-threshold",
+        claim="a caller who passes null as the cut-off is refused, not given the default",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::vector threshold_is_missing: refuses",),
+        edit=_replace_once(
+            "  const { threshold = DEFAULT_THRESHOLD } = options;",
+            "  const threshold = options.threshold ?? DEFAULT_THRESHOLD;",
+        ),
+    ),
+    Mutation(
+        name="ts-metrics-refuses-a-tally-with-a-missing-count",
+        claim="misses nobody counted are refused, not added up as zero",
+        target=_TS_METRICS,
+        runner=_VITEST,
+        guard=("src/metrics.test.ts::refuses a tally with a count of null",),
+        edit=_delete_throw(
+            '      throw new InvalidScoreRequest("every count must be zero or more");'
+        ),
+    ),
+    Mutation(
+        name="ts-ranking-refuses-an-id-that-is-not-text",
+        claim="the number 1 never matches the judged document '1'",
+        target=_TS_RANKING,
+        runner=_VITEST,
+        guard=(
+            "src/metricVectors.test.ts::vector ranked_list_holds_a_number: "
+            "refuses the reciprocal rank",
+        ),
+        edit=_delete_throw(
+            '      throw new InvalidRankingRequest("every document id must be text");'
+        ),
+    ),
+    Mutation(
+        name="ts-item-limit-matches-python",
+        claim="TypeScript refuses a million and one examples, as Python does",
+        target=_TS_LIMITS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::scores exactly the limit and refuses one example more",),
+        edit=_replace_once(
+            "export const MAX_ITEMS = 1_000_000;", "export const MAX_ITEMS = 1_000_001;"
+        ),
+    ),
+    Mutation(
+        name="ts-relevance-gain-limit-matches-python",
+        claim="TypeScript refuses a relevance gain Python refuses as too high",
+        target=_TS_LIMITS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::refuses one unit of gain past the limit",),
+        edit=_replace_once(
+            "export const MAX_RELEVANCE_GAIN = 1_000_000;",
+            "export const MAX_RELEVANCE_GAIN = 1_000_001;",
+        ),
+    ),
+    Mutation(
+        name="ts-ranking-depth-limit-matches-python",
+        claim="TypeScript refuses a cut-off Python refuses as too deep",
+        target=_TS_LIMITS,
+        runner=_VITEST,
+        guard=("src/metricVectors.test.ts::refuses one position past the limit",),
+        edit=_replace_once(
+            "export const MAX_RANKING_K = 1_000_000;", "export const MAX_RANKING_K = 1_000_001;"
+        ),
+    ),
+    Mutation(
         name="ts-metrics-default-threshold-is-half",
         claim="the documented default decision threshold of 0.5 is the shipped one",
         target=_TS_METRICS,
@@ -828,8 +970,8 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
-        name="documented-metric-vector-count-is-23",
-        claim="the README's 7 ranking + 7 ranking-refusal + 5 classification + 4 "
+        name="documented-metric-vector-count-is-47",
+        claim="the documented 7 ranking + 18 ranking-refusal + 6 classification + 16 "
         "classification-refusal shared metric cases are all still shipped",
         target=_METRIC_VECTORS,
         guard=(

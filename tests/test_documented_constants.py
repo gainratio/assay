@@ -20,15 +20,19 @@ from assay.settings import AssaySettings
 
 _METRICS = Path("testdata/vectors/metrics.json")
 
-# docs/METHODS.md, optional metrics section: "metrics.json holds 23 cases: 7 ranking and
-# 7 ranking refusals, 5 classification and 4 classification refusals".
+# docs/METHODS.md, optional metrics section: "metrics.json holds 47 cases: 7 ranking and
+# 18 ranking refusals, 6 classification and 16 classification refusals".
 _DOCUMENTED_METRIC_CASES = {
     "ranking": 7,
-    "ranking_refusals": 7,
-    "classification": 5,
-    "classification_refusals": 4,
+    "ranking_refusals": 18,
+    "classification": 6,
+    "classification_refusals": 16,
 }
-_DOCUMENTED_METRIC_TOTAL = 23
+_DOCUMENTED_METRIC_TOTAL = 47
+
+# docs/OPERATIONS.md, "Optional calculator limits". Both replay suites build their
+# largest requests from these, so the two languages cannot drift from the page or apart.
+_DOCUMENTED_LIMITS = {"items": 1_000_000, "ranking_k": 1_000_000, "relevance_gain": 1_000_000}
 
 # src/assay/ranking.py: "10 is the conventional 'first page' depth".
 _DOCUMENTED_RANKING_K = 10
@@ -44,6 +48,13 @@ def test_should_match_documented_metric_vector_counts() -> None:
     for section, documented in _DOCUMENTED_METRIC_CASES.items():
         assert len(metrics[section]) == documented, section
     assert sum(len(metrics[s]) for s in _DOCUMENTED_METRIC_CASES) == _DOCUMENTED_METRIC_TOTAL
+
+
+def test_should_match_documented_calculator_limits() -> None:
+    # Given the shared metric vectors both language suites replay
+    metrics = json.loads(_METRICS.read_text(encoding="utf-8"))
+    # Then the sizes they test are the ones the operations page promises
+    assert metrics["limits"] == _DOCUMENTED_LIMITS
 
 
 def test_should_match_documented_default_ranking_cutoff() -> None:

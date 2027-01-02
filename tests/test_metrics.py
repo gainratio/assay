@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import asdict, astuple
 
 import pytest
@@ -75,9 +76,23 @@ def test_should_allow_one_class_for_confusion_primitives(label: int) -> None:
     assert len(hits) == 3
 
 
-@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf])
+@pytest.mark.parametrize("score", [None, "0.9", math.nan])
+@pytest.mark.parametrize(
+    "calculator", [binary_scores, confusion_counts, false_negative_rate, correctness]
+)
+def test_should_refuse_a_score_that_is_not_a_number_in_every_calculator(
+    calculator: Callable[..., object], score: object
+) -> None:
+    # Given one example whose score is missing, text, or NaN
+    # When any of the calculators reads it
+    # Then it refuses with the code a caller can handle, not a bare TypeError
+    with pytest.raises(InvalidScoreRequest):
+        calculator([1, 0, 1], [0.9, 0.1, score])
+
+
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -math.inf, 10**400])
 def test_should_refuse_nonfinite_classification_numbers(bad: float) -> None:
-    # Given a non-finite score or threshold
+    # Given a non-finite score or threshold, or a whole number too large for a float
     with pytest.raises(InvalidScoreRequest) as score_error:
         binary_scores([0, 1], [0.1, bad])
     with pytest.raises(InvalidScoreRequest) as threshold_error:

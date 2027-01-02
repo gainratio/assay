@@ -222,6 +222,16 @@ describe("refusals", () => {
     expect(() => mrr(RELEVANT, [])).toThrow(InvalidRankingRequest);
   });
 
+  it("refuses a ranked list with a hole in it", () => {
+    // Given a list where the first position was never written
+    const ranked: string[] = [];
+    ranked[1] = "d1";
+    // When scored
+    // Then it refuses. `every` skips a hole, so a check written with it would report
+    // that the first hit came second.
+    expect(() => mrr(RELEVANT, ranked)).toThrow(InvalidRankingRequest);
+  });
+
   it("refuses a k that is not a positive whole number", () => {
     // Given k of 0, a negative k, and a fractional k
     // When scored

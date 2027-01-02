@@ -72,6 +72,9 @@ composition:
 | relevance gain | 1,000,000 |
 | bootstrap seed | 2^63 - 1 |
 
+The TypeScript calculators have the same limits on items, ranking depth, and relevance
+gain. Anything larger is refused in both languages.
+
 Defaults are 30 minimum samples, 9,999 bootstrap resamples, 0.95 confidence, 15
 calibration bins, seed 12,345, and ranking depth 10. Controls may be supplied in a typed
 measurement request. The legacy settings API additionally reads `ASSAY_*` environment
@@ -96,6 +99,8 @@ prerelease artifacts.
 
 - Boundary failures use stable `assay.*` codes and omit caller values.
 - Invalid requests return no partial score.
+- A calculator refuses a score, cut-off, or relevance gain that is missing, text, `NaN`,
+  or infinite. It never counts one as a miss.
 - Missing optional dependencies return a specific extra-missing code.
 - Composition is deterministic for the same validated request and runtime arithmetic.
 - `interval: null` means the inputs were deterministic; it is not a confidence claim.

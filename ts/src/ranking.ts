@@ -37,6 +37,7 @@
  */
 
 import { EmptyRelevantSet, InvalidRankingRequest } from "./errors.js";
+import { MAX_ITEMS, MAX_RANKING_K, MAX_RELEVANCE_GAIN } from "./limits.js";
 
 /**
  * Document id -> graded gain. Gain > 0 means relevant; larger means more relevant.
@@ -67,7 +68,7 @@ export function binaryJudgments(docIds: Iterable<string>): Judgments {
 }
 
 /**
- * `k` must be a positive whole number.
+ * `k` must be a positive whole number, up to the shared limit.
  *
  * Python declares `k: int` and mypy `--strict` enforces that at the call site.
  * TypeScript's `number` cannot, so the same contract is checked at run time here —
@@ -80,6 +81,23 @@ function requirePositiveK(k: number): void {
   if (k <= 0) {
     throw new InvalidRankingRequest(`k must be positive, got ${k}`);
   }
+  if (k > MAX_RANKING_K) {
+    throw new InvalidRankingRequest(`k must be at most ${MAX_RANKING_K}`);
+  }
+}
+
+/**
+ * A document id is text. `Object.hasOwn(relevant, 1)` finds the key "1", so the number 1
+ * would be a hit here and a refusal in Python.
+ *
+ * `for...of` and not `every`, which skips a hole in the list. A hole is a missing id.
+ */
+function requireDocumentIds(ranked: readonly string[]): void {
+  for (const doc of ranked) {
+    if (typeof doc !== "string") {
+      throw new InvalidRankingRequest("every document id must be text");
+    }
+  }
 }
 
 function requireRanked(ranked: readonly string[]): void {
@@ -88,6 +106,10 @@ function requireRanked(ranked: readonly string[]): void {
       "ranked list is empty; nothing was returned to score",
     );
   }
+  if (ranked.length > MAX_ITEMS) {
+    throw new InvalidRankingRequest(`more than ${MAX_ITEMS} ranked documents`);
+  }
+  requireDocumentIds(ranked);
   if (new Set(ranked).size !== ranked.length) {
     throw new InvalidRankingRequest(
       "ranked list holds the same document id twice",
@@ -104,13 +126,22 @@ function requireRanked(ranked: readonly string[]): void {
  * there is no reference semantics saying which way it should go.
  */
 function requireGraded(relevant: Judgments): void {
-  for (const [doc, gain] of Object.entries(relevant)) {
+  const judgments = Object.entries(relevant);
+  if (judgments.length > MAX_ITEMS) {
+    throw new InvalidRankingRequest(`more than ${MAX_ITEMS} judged documents`);
+  }
+  for (const [doc, gain] of judgments) {
     if (gain < 0) {
       throw new InvalidRankingRequest("relevance gains must be non-negative");
     }
     if (!Number.isInteger(gain)) {
       throw new InvalidRankingRequest(
         `relevance gain for '${doc}' is not whole: ${gain}`,
+      );
+    }
+    if (gain > MAX_RELEVANCE_GAIN) {
+      throw new InvalidRankingRequest(
+        `relevance gains must be at most ${MAX_RELEVANCE_GAIN}`,
       );
     }
   }

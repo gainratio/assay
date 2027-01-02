@@ -23,15 +23,38 @@ either language's cells drift, the derivation stops matching and this test goes 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from dataclasses import astuple
 from pathlib import Path
 
 import pytest
 
-from assay.errors import AssayError
-from assay.metrics import binary_scores
-from assay.ranking import f1_at_k, mrr, precision_at_k, recall_at_k
+from assay.errors import AssayError, InvalidRankingRequest, InvalidScoreRequest
+from assay.metrics import binary_scores, confusion_counts
+from assay.ranking import (
+    average_precision,
+    binary_judgments,
+    f1_at_k,
+    mrr,
+    ndcg_at_k,
+    precision_at_k,
+    recall_at_k,
+)
 
-_VECTORS = json.loads(Path("testdata/vectors/metrics.json").read_text(encoding="utf-8"))
+
+def _read_number(pairs: dict[str, object]) -> object:
+    """JSON cannot hold NaN or Infinity; the vectors write ``{"$number": "NaN"}``."""
+    return float(str(pairs["$number"])) if "$number" in pairs else pairs
+
+
+_VECTORS = json.loads(
+    Path("testdata/vectors/metrics.json").read_text(encoding="utf-8"), object_hook=_read_number
+)
+_ITEMS, _DEEPEST_K, _HIGHEST_GAIN = (
+    _VECTORS["limits"][name] for name in ("items", "ranking_k", "relevance_gain")
+)
+# A refusal about the cut-off says nothing about the metrics that have none.
+_LIST_REFUSALS = [c for c in _VECTORS["ranking_refusals"] if not c["name"].startswith("k_is_")]
 
 # The two languages reach these numbers by different routes (a C++ trec_eval binary on
 # one side, integer counting on the other), so equality is asserted to a tolerance far
@@ -64,13 +87,52 @@ def test_ranking_vector_replays_to_the_hand_computed_answer(case: dict) -> None:
     assert mrr(relevant, ranked) == _approx(want["reciprocal_rank"])
 
 
+@pytest.mark.parametrize("metric", [precision_at_k, recall_at_k, f1_at_k, ndcg_at_k])
 @pytest.mark.parametrize("case", _VECTORS["ranking_refusals"], ids=lambda c: c["name"])
-def test_ranking_refusal_vector_refuses_with_the_shared_code(case: dict) -> None:
+def test_ranking_refusal_vector_refuses_with_the_shared_code(
+    case: dict, metric: Callable[..., float]
+) -> None:
     # Given a shared vector describing an input that must be refused
     relevant, ranked, k = case["relevant"], case["ranked"], case["k"]
     # When the Python face is asked to score it
     # Then it refuses with the same coded error the TypeScript face raises
-    _raised_code(case, lambda: precision_at_k(relevant, ranked, k))
+    _raised_code(case, lambda: metric(relevant, ranked, k))
+
+
+@pytest.mark.parametrize("metric", [mrr, average_precision])
+@pytest.mark.parametrize("case", _LIST_REFUSALS, ids=lambda c: c["name"])
+def test_ranking_refusal_vector_refuses_metrics_without_a_cut_off(
+    case: dict, metric: Callable[..., float]
+) -> None:
+    # Given a refused ranked list or judgment, whatever the cut-off is
+    # When a metric that reads the whole list is asked to score it
+    # Then it refuses with the same code
+    _raised_code(case, lambda: metric(case["relevant"], case["ranked"]))
+
+
+def test_ranking_scores_a_request_exactly_at_every_limit() -> None:
+    # Given a million documents, a million positions and the highest gain
+    ids = [f"d{number}" for number in range(_ITEMS)]
+    # When they are scored
+    # Then the limits themselves are allowed
+    assert mrr(binary_judgments(ids), ids) == 1.0
+    assert precision_at_k({"d": _HIGHEST_GAIN}, ["d"], _DEEPEST_K) == _approx(1 / _DEEPEST_K)
+
+
+def test_ranking_refuses_one_past_every_limit() -> None:
+    # Given one document, one position or one unit of gain more than the limits allow
+    ids = [f"d{number}" for number in range(_ITEMS + 1)]
+    requests = (
+        ({"d0": 1}, ids, 1),
+        (binary_judgments(ids), ["d0"], 1),
+        ({"d": 1}, ["d"], _DEEPEST_K + 1),
+        ({"d": _HIGHEST_GAIN + 1}, ["d"], 1),
+    )
+    # When each is scored
+    # Then each is refused
+    for relevant, ranked, k in requests:
+        with pytest.raises(InvalidRankingRequest):
+            precision_at_k(relevant, ranked, k)
 
 
 def _cells_from_sklearn(case: dict) -> dict[str, int]:
@@ -141,9 +203,23 @@ def test_classification_vector_rates_follow_from_its_cells(case: dict) -> None:
 
 @pytest.mark.parametrize("case", _VECTORS["classification_refusals"], ids=lambda c: c["name"])
 def test_classification_refusal_vector_is_refused(case: dict) -> None:
-    # Given a shared vector describing an input that must be refused
+    # Given a shared vector describing an input that must be refused. Unlike the scored
+    # cases, a null threshold here is what the caller passed.
+    threshold = {"threshold": case["threshold"]} if "threshold" in case else {}
+
     def call() -> object:
-        return binary_scores(case["y_true"], case["y_score"])
+        return binary_scores(case["y_true"], case["y_score"], **threshold)
 
     # When the Python face is asked to score it, it refuses with the TypeScript code.
     _raised_code(case, call)
+
+
+def test_classification_scores_exactly_the_limit_and_refuses_one_more() -> None:
+    # Given a million scored examples, and a million and one
+    labels = [number % 2 for number in range(_ITEMS + 1)]
+    scores = [0.5] * (_ITEMS + 1)
+    # When each set is counted
+    # Then the first is scored in full and the second is refused
+    assert sum(astuple(confusion_counts(labels[:-1], scores[:-1]))) == _ITEMS
+    with pytest.raises(InvalidScoreRequest):
+        confusion_counts(labels, scores)

@@ -124,8 +124,8 @@ IEEE-754 binary64 values, and exact `inputs_hash`. It does not promise byte-iden
 language-native JSON serialization.
 
 Python's optional metric surface is broader than TypeScript's; complete optional-metric
-parity is not claimed. `metrics.json` holds 23 cases: 7 ranking successes, 7 ranking
-refusals, 5 classification successes, and 4 classification refusals. The documented
+parity is not claimed. `metrics.json` holds 47 cases: 7 ranking successes, 18 ranking
+refusals, 6 classification successes, and 16 classification refusals. The documented
 default ranking cutoff is 10.
 
 ## Application-owned policy and limits

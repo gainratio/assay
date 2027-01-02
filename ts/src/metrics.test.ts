@@ -213,13 +213,41 @@ describe("refusals", () => {
   it("refuses a label that is not 0 or 1", () => {
     // Given a multiclass target
     // When scored
-    // Then it refuses. Python has no check of its own here and lets scikit-learn
-    // refuse with an uncoded ValueError; there is no scikit-learn in a browser, so
-    // the same input is refused explicitly and the boundary stays identical.
+    // Then it refuses, as Python does before scikit-learn sees the labels
     expectCode(
       () => binaryRates([0, 1, 2], [0.1, 0.6, 0.9]),
       "assay.invalid_request",
     );
     expect(() => binaryRates([0, -1], [0.1, 0.6])).toThrow(InvalidScoreRequest);
   });
+
+  it("refuses a list of scores with a hole in it", () => {
+    // Given a list where index 2 was never written
+    const scores = [0.9, 0.8];
+    scores[3] = 0.1;
+    // When scored
+    // Then it refuses. `every` and `forEach` skip a hole, so a check written with
+    // either would let this missing score through.
+    expectCode(
+      () => binaryRates([1, 1, 0, 0], scores),
+      "assay.invalid_request",
+    );
+  });
+
+  it.each([undefined, null, Number.NaN, Number.POSITIVE_INFINITY, -1, "2"])(
+    "refuses a tally with a count of %s",
+    (missed) => {
+      // Given a caller's own tally in which the misses are not a count
+      const counts = {
+        truePositives: 5,
+        falsePositives: 1,
+        trueNegatives: 90,
+        falseNegatives: missed as number,
+      };
+      // When the rates are derived
+      // Then it refuses. `5 + null` is 5 in JavaScript, so misses that were never
+      // counted would come out as a recall of 1.
+      expectCode(() => ratesFromCounts(counts), "assay.invalid_request");
+    },
+  );
 });

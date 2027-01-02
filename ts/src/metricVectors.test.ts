@@ -16,9 +16,14 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AssayError, InvalidScoreRequest } from "./errors.js";
+import {
+  AssayError,
+  InvalidRankingRequest,
+  InvalidScoreRequest,
+} from "./errors.js";
 import { binaryRates, confusionCounts, ratesFromCounts } from "./metrics.js";
 import {
+  binaryJudgments,
   f1AtK,
   type Judgments,
   mrr,
@@ -70,14 +75,23 @@ interface ClassificationRefusal {
   name: string;
   y_true: number[];
   y_score: number[];
-  code: string | null;
+  threshold?: number;
+  code: string;
 }
 
 interface MetricVectors {
+  limits: { items: number; ranking_k: number; relevance_gain: number };
   ranking: RankingCase[];
   ranking_refusals: RankingRefusal[];
   classification: ClassificationCase[];
   classification_refusals: ClassificationRefusal[];
+}
+
+/** JSON cannot hold NaN or Infinity; the vectors write `{ "$number": "NaN" }`. */
+function readNumber(_key: string, value: unknown): unknown {
+  return typeof value === "object" && value !== null && "$number" in value
+    ? Number(value.$number)
+    : value;
 }
 
 const vectors: MetricVectors = JSON.parse(
@@ -85,7 +99,21 @@ const vectors: MetricVectors = JSON.parse(
     new URL("../../testdata/vectors/metrics.json", import.meta.url),
     "utf8",
   ),
+  readNumber,
 );
+
+const {
+  items: ITEMS,
+  ranking_k: DEEPEST_K,
+  relevance_gain: HIGHEST_GAIN,
+} = vectors.limits;
+
+/** Building a million ids takes seconds on a busy machine. */
+const LARGE_REQUEST_TIMEOUT_MS = 60_000;
+
+function documentIds(count: number): string[] {
+  return Array.from({ length: count }, (_, number) => `d${number}`);
+}
 
 /**
  * The tolerance the Python replay uses, written here as the same literal.
@@ -146,8 +174,51 @@ describe("ranking vectors replay Python's trec_eval answers", () => {
 describe("ranking refusal vectors refuse with the shared code", () => {
   for (const v of vectors.ranking_refusals) {
     it(`vector ${v.name}: refuses with ${v.code}`, () => {
-      expectCode(() => precisionAtK(v.relevant, v.ranked, v.k), v.code, v.name);
+      for (const metric of [precisionAtK, recallAtK, f1AtK]) {
+        expectCode(() => metric(v.relevant, v.ranked, v.k), v.code, v.name);
+      }
     });
+  }
+
+  // A refusal about the cut-off says nothing about the metric that has none.
+  for (const v of vectors.ranking_refusals) {
+    if (v.name.startsWith("k_is_")) continue;
+    it(`vector ${v.name}: refuses the reciprocal rank`, () => {
+      expectCode(() => mrr(v.relevant, v.ranked), v.code, v.name);
+    });
+  }
+});
+
+describe("the ranking limits Python and TypeScript share", () => {
+  it(
+    "scores a request exactly at every limit",
+    () => {
+      const ids = documentIds(ITEMS);
+      expect(mrr(binaryJudgments(ids), ids)).toBe(1);
+      expectClose(
+        precisionAtK({ d: HIGHEST_GAIN }, ["d"], DEEPEST_K),
+        1 / DEEPEST_K,
+        "P@k",
+      );
+    },
+    LARGE_REQUEST_TIMEOUT_MS,
+  );
+
+  const oversized: Record<string, () => number> = {
+    "ranked document": () => precisionAtK({ d0: 1 }, documentIds(ITEMS + 1), 1),
+    "judged document": () =>
+      precisionAtK(binaryJudgments(documentIds(ITEMS + 1)), ["d0"], 1),
+    position: () => precisionAtK({ d: 1 }, ["d"], DEEPEST_K + 1),
+    "unit of gain": () => precisionAtK({ d: HIGHEST_GAIN + 1 }, ["d"], 1),
+  };
+  for (const [what, call] of Object.entries(oversized)) {
+    it(
+      `refuses one ${what} past the limit`,
+      () => {
+        expect(call).toThrow(InvalidRankingRequest);
+      },
+      LARGE_REQUEST_TIMEOUT_MS,
+    );
   }
 });
 
@@ -193,15 +264,21 @@ describe("classification vectors replay Python's scikit-learn answers", () => {
 describe("classification refusal vectors are refused", () => {
   for (const v of vectors.classification_refusals) {
     it(`vector ${v.name}: refuses`, () => {
-      const call = () => binaryRates(v.y_true, v.y_score);
-      if (v.code === null) {
-        // Refused in both languages with different classes: this package raises the
-        // coded InvalidScoreRequest, Python lets scikit-learn refuse the multiclass
-        // target with an uncoded ValueError. The accept/reject boundary is identical.
-        expect(call).toThrow(InvalidScoreRequest);
-        return;
-      }
-      expectCode(call, v.code, v.name);
+      // Unlike the scored cases, a null threshold here is what the caller passed.
+      const options = "threshold" in v ? { threshold: v.threshold } : {};
+      expectCode(
+        () => binaryRates(v.y_true, v.y_score, options),
+        v.code,
+        v.name,
+      );
     });
   }
+
+  it("scores exactly the limit and refuses one example more", () => {
+    const labels = Array.from({ length: ITEMS + 1 }, (_, number) => number % 2);
+    const scores = labels.map(() => 0.5);
+    const counts = confusionCounts(labels.slice(1), scores.slice(1));
+    expect(Object.values(counts).reduce((sum, cell) => sum + cell)).toBe(ITEMS);
+    expect(() => confusionCounts(labels, scores)).toThrow(InvalidScoreRequest);
+  });
 });

@@ -76,8 +76,9 @@ structure, field and component order, finite IEEE-754 binary64 values, the three
 composition methods, and exact `inputs_hash` values. They do not require byte-identical
 language-native JSON serialization.
 
-The TypeScript package also exposes small binary and ranking calculators. Python's
-optional metric surface is broader; complete optional-metric parity is not claimed.
+The TypeScript package also exposes small binary and ranking calculators. If a score is
+missing, text, `NaN` or infinite they throw, as Python does, and never count it as a miss.
+Python's optional metric surface is broader; complete optional-metric parity is not claimed.
 Application bands, thresholds, hard gates, and decisions remain outside this package.
 
 Return to the checkout root and run the repository-wide realistic parity demo:

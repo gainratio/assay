@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, cast
 
 from pydantic import BaseModel, ConfigDict
 
+from assay._numbers import is_finite
 from assay._optional import call_dependency, dependency_failed, load_callable, load_object
 from assay.errors import EmptyRelevantSet, InvalidRankingRequest
 from assay.limits import MAX_ITEMS, MAX_RANKING_K, MAX_RELEVANCE_GAIN
@@ -118,7 +119,7 @@ def binary_judgments(doc_ids: Iterable[str]) -> dict[str, float]:
 
 
 def _require_positive_k(k: int) -> None:
-    if isinstance(k, bool) or not 0 < k <= MAX_RANKING_K:
+    if isinstance(k, bool) or not isinstance(k, int) or not 0 < k <= MAX_RANKING_K:
         raise InvalidRankingRequest
 
 
@@ -143,7 +144,7 @@ def _require_graded(relevant: Judgments) -> None:
 def _require_gain(gain: float) -> None:
     if isinstance(gain, bool):
         raise InvalidRankingRequest
-    if not math.isfinite(gain):
+    if not is_finite(gain):
         raise InvalidRankingRequest
     if not 0 <= gain <= MAX_RELEVANCE_GAIN:
         raise InvalidRankingRequest

@@ -84,6 +84,7 @@ def test_should_refuse_boolean_or_unbounded_numeric_controls(call: Callable[[], 
         lambda: ndcg_at_k({"doc": 1.0}, ["doc"], 10**100),
         lambda: ndcg_at_k({"doc": True}, ["doc"], 1),
         lambda: ndcg_at_k({"doc": 10**100}, ["doc"], 1),
+        lambda: ndcg_at_k({"doc": 10**400}, ["doc"], 1),
     ],
 )
 def test_should_refuse_boolean_or_unbounded_ranking_controls(call: Callable[[], object]) -> None:

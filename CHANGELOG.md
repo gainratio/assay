@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The TypeScript calculators no longer make up a number for a missing score.**
+  `binaryRates` and `confusionCounts` counted a missing, `NaN` or text score as if the
+  model had answered. With no score for one of two positives, recall came out as 0.5; with
+  `NaN` for every score it came out as 0, which looks like a model that finds nothing. They
+  now throw `InvalidScoreRequest`, as Python already did. They also refuse a threshold that
+  is not a number and more than 1,000,000 scores, and `ratesFromCounts` refuses a tally
+  with a missing count. The ranking calculators refuse a document id that is not text, and
+  the sizes Python refuses. In Python, a missing or text value now raises the same coded
+  error; it used to raise a bare `TypeError`. 24 new shared cases hold both languages to
+  this.
+
 ### Added
 
 - `CONTRIBUTING.md` contributor setup and pull request guide, plus an `## Under the hood (for developers)` technical summary in `README.md`.
