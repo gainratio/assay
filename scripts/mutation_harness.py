@@ -168,10 +168,7 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "tests/test_ranking.py::test_should_score_clearly_below_one_when_the_ranking_is_exactly_reversed",
             "tests/test_ranking.py::test_should_report_the_reciprocal_of_the_first_hit_position",
         ),
-        edit=_replace_once(
-            "    return {_QUERY: {doc: float(len(ranked) - i) for i, doc in enumerate(ranked)}}",
-            "    return {_QUERY: dict.fromkeys(ranked, 1.0)}",
-        ),
+        edit=_replace_once("float(len(ranked) - i)", "1.0"),
     ),
     Mutation(
         name="ranking-k-reaches-trec-eval",
@@ -208,8 +205,20 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "tests/test_ranking.py::test_should_score_clearly_below_one_when_the_ranking_is_exactly_reversed",
         ),
         edit=_replace_once(
-            "    return {_QUERY: {doc: int(gain) for doc, gain in relevant.items()}}",
-            "    return {_QUERY: dict.fromkeys(relevant, 1)}",
+            "    return {_QUERY: {ids[doc]: int(gain) for doc, gain in relevant.items()}}",
+            "    return {_QUERY: {ids[doc]: 1 for doc in relevant}}",
+        ),
+    ),
+    Mutation(
+        name="ranking-hides-document-ids-from-trec-eval",
+        claim="trec_eval never reads a caller's id, so it cannot cut one short at a NUL",
+        target=_RANKING,
+        guard=(
+            "tests/test_metric_vectors.py::test_ranking_vector_replays_to_the_hand_computed_answer[document_ids_alike_up_to_a_nul]",
+        ),
+        edit=_replace_once(
+            "    return {doc: str(number) for number, doc in enumerate(chain(relevant, ranked))}",
+            "    return {doc: doc for doc in chain(relevant, ranked)}",
         ),
     ),
     Mutation(
@@ -281,6 +290,17 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
             "    if not 0 <= gain <= MAX_RELEVANCE_GAIN:\n        raise InvalidRankingRequest",
             "    if not is_finite(gain):\n        pass\n"
             "    if not 0 <= gain <= MAX_RELEVANCE_GAIN:\n        pass",
+        ),
+    ),
+    Mutation(
+        name="ranking-refuses-an-id-that-is-not-text",
+        claim="a document id that is not text is refused, never matched to one that is",
+        target=_RANKING,
+        guard=("tests/test_ranking.py::test_should_refuse_a_document_id_that_is_not_text",),
+        edit=_replace_once(
+            "    if not all(isinstance(doc, str) for doc in doc_ids):\n"
+            "        raise InvalidRankingRequest",
+            "    if not all(isinstance(doc, str) for doc in doc_ids):\n        pass",
         ),
     ),
     Mutation(
@@ -972,8 +992,8 @@ _MIXED_PRODUCT_MUTATIONS: tuple[Mutation, ...] = (
         ),
     ),
     Mutation(
-        name="documented-metric-vector-count-is-47",
-        claim="the documented 7 ranking + 18 ranking-refusal + 6 classification + 16 "
+        name="documented-metric-vector-count-is-49",
+        claim="the documented 9 ranking + 18 ranking-refusal + 6 classification + 16 "
         "classification-refusal shared metric cases are all still shipped",
         target=_METRIC_VECTORS,
         guard=(

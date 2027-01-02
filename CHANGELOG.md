@@ -14,6 +14,12 @@
   the sizes Python refuses. In Python, a missing or text value now raises the same coded
   error; it used to raise a bare `TypeError`. 24 new shared cases hold both languages to
   this.
+- **Python's ranking calculators tell every document apart.** They handed your document
+  ids to trec_eval, which is C code. It cut an id at a NUL character, so `"a\0b"` and
+  `"a\0c"` counted as one document and a miss came out as a hit. An id holding half a
+  surrogate pair crashed the whole Python process. trec_eval now gets plain numbers
+  instead of your ids. TypeScript was already right, and no other answer changes. Two new
+  shared cases cover both.
 - **A perfect score is 1, not 1.0000000000000002.** A weighted mean adds up rounded
   shares, and with every measurement at its best the total could end just above 1, in both
   languages and even with `clamp`. Weights 1, 6, 3 and 3 did it. A second request that took

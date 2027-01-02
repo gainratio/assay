@@ -244,6 +244,21 @@ def test_should_refuse_a_ranked_list_holding_the_same_document_twice() -> None:
         precision_at_k(_RELEVANT, ("d1", "d1", "d3"), 3)
 
 
+@pytest.mark.parametrize(
+    ("relevant", "ranked"),
+    [({1: 1.0}, ["d1"]), ({"d1": 1.0}, [["d1"]])],
+    ids=["judged", "returned"],
+)
+def test_should_refuse_a_document_id_that_is_not_text(
+    relevant: dict[str, float], ranked: list[str]
+) -> None:
+    # Given a judged or a returned id that is not text
+    # When the query is scored
+    # Then it is refused with the coded error
+    with pytest.raises(InvalidRankingRequest):
+        precision_at_k(relevant, ranked, k=1)
+
+
 def test_should_refuse_an_empty_ranked_list() -> None:
     # Given a query that returned nothing
     # When any metric is taken

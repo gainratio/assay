@@ -21,15 +21,15 @@ from assay.settings import AssaySettings
 
 _METRICS = Path("testdata/vectors/metrics.json")
 
-# docs/METHODS.md, optional metrics section: "metrics.json holds 47 cases: 7 ranking and
+# docs/METHODS.md, optional metrics section: "metrics.json holds 49 cases: 9 ranking and
 # 18 ranking refusals, 6 classification and 16 classification refusals".
 _DOCUMENTED_METRIC_CASES = {
-    "ranking": 7,
+    "ranking": 9,
     "ranking_refusals": 18,
     "classification": 6,
     "classification_refusals": 16,
 }
-_DOCUMENTED_METRIC_TOTAL = 47
+_DOCUMENTED_METRIC_TOTAL = 49
 
 # docs/OPERATIONS.md, "Optional calculator limits". Both replay suites build their
 # largest requests from these, so the two languages cannot drift from the page or apart.
